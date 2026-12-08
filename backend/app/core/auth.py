@@ -441,6 +441,42 @@ def decode_customer_token(token: str, settings: Settings | None = None) -> Custo
     return CustomerClaims.model_validate(raw)
 
 
+class SiteConnectClaims(BaseModel):
+    """A short-lived "connect this website" request, started by ZeroLeak's widget on that site."""
+
+    origin: str
+    return_url: str
+    token_type: Literal["site_connect"] = "site_connect"
+    iat: int
+    exp: int
+
+
+SITE_CONNECT_TTL_MINUTES = 30
+
+
+def create_site_connect_token(
+    *, origin: str, return_url: str, settings: Settings | None = None
+) -> str:
+    cfg = settings or get_settings()
+    now = datetime.now(UTC)
+    payload = {
+        "origin": origin,
+        "return_url": return_url,
+        "token_type": "site_connect",
+        "iat": int(now.timestamp()),
+        "exp": int((now + timedelta(minutes=SITE_CONNECT_TTL_MINUTES)).timestamp()),
+    }
+    return _jwt_encode(payload, cfg.secret_key)
+
+
+def decode_site_connect_token(token: str, settings: Settings | None = None) -> SiteConnectClaims:
+    cfg = settings or get_settings()
+    raw = _jwt_decode(token, cfg.secret_key)
+    if raw.get("token_type") != "site_connect":
+        raise ValueError("Token is not a website connect token")
+    return SiteConnectClaims.model_validate(raw)
+
+
 async def optional_customer_session(
     slug: str,
     x_customer_token: str | None = Header(default=None, alias="X-Customer-Token"),

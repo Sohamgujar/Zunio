@@ -28,6 +28,7 @@ from app.core.db import get_db
 from app.core.models import CustomerAccount, QueueToken, QueueTokenStatus, Tenant
 from app.core.phone import normalize_phone
 from app.core.rate_limit import extract_client_ip, rate_limiter
+from app.services.business_profile import booking_on
 from app.services.customers import find_account_by_email, get_customer_account, normalize_email
 from app.services.queue import get_queue_snapshot, resolve_active_session, tenant_local_date
 
@@ -120,6 +121,12 @@ async def register_customer(
 ) -> CustomerSessionOut:
     _limit(request, f"cust_register:{slug}", limit=10, window=3600)
     tenant = await _tenant_by_slug(db, slug)
+    if not booking_on(tenant):
+        # No accounts for a business that isn't taking bookings on ZeroLeak.
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Online booking isn't enabled for this business.",
+        )
 
     email = normalize_email(payload.email)
     if "@" not in email or email.startswith("@") or email.endswith("@"):

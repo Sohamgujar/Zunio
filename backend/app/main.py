@@ -26,10 +26,12 @@ from app.api.onboarding import router as onboarding_router
 from app.api.public_chat import router as public_chat_router
 from app.api.customers import customers_router
 from app.api.queue import desk_router, public_queue_router
+from app.api.sites import admin_sites_router, public_sites_router, sites_router
 from app.api.staff import router as staff_router
 from app.api.webhooks_billing import router as billing_router
 from app.api.webhooks_whatsapp import router as whatsapp_webhook_router
 from app.core.config import Settings, get_settings
+from app.core.site_cors import PublicSiteCORSMiddleware
 from app.core.db import dispose_engine, get_engine
 
 
@@ -164,9 +166,6 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     )
 
     origin_candidates = {settings.web_base_url.rstrip("/")}
-    origin_candidates.update(
-        o.strip().rstrip("/") for o in settings.public_site_origins.split(",") if o.strip()
-    )
     if not is_prod:
         origin_candidates.add("http://localhost:3000")
     allowed_origins = [o for o in origin_candidates if o]
@@ -185,6 +184,15 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
             "X-Cron-Secret",
         ],
     )
+    # Outermost: businesses' own websites calling /api/public/* (no credentials). Connected
+    # sites the ZeroLeak team marked "integrated", plus any listed in PUBLIC_SITE_ORIGINS.
+    app.add_middleware(
+        PublicSiteCORSMiddleware,
+        first_party_origins=allowed_origins,
+        static_origins=lambda: [
+            o.strip().rstrip("/") for o in settings.public_site_origins.split(",") if o.strip()
+        ],
+    )
 
     app.include_router(auth_router)
     app.include_router(public_session_router)
@@ -199,6 +207,9 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     app.include_router(desk_router)
     app.include_router(public_queue_router)
     app.include_router(customers_router)
+    app.include_router(public_sites_router)
+    app.include_router(sites_router)
+    app.include_router(admin_sites_router)
     app.include_router(staff_router)
     app.include_router(billing_router)
     app.include_router(admin_router)

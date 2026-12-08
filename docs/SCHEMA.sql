@@ -535,3 +535,26 @@ ALTER TABLE queue_tokens ADD COLUMN IF NOT EXISTS customer_account_id UUID
 CREATE INDEX IF NOT EXISTS idx_queue_tokens_customer_account
     ON queue_tokens (customer_account_id)
     WHERE customer_account_id IS NOT NULL;
+
+-- -----------------------------------------------------------------------------
+-- 11. Connected Websites ("Connect with ZeroLeak")
+-- -----------------------------------------------------------------------------
+-- One website origin (https://host[:port]) belongs to one business. "integrated" is
+-- switched on by the ZeroLeak team only; it lets that site call the public APIs itself.
+
+CREATE TABLE IF NOT EXISTS connected_sites (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id       UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    origin          TEXT NOT NULL,
+    integrated      BOOLEAN NOT NULL DEFAULT FALSE,
+    connected_by    TEXT,
+    integrated_at   TIMESTAMPTZ,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_connected_sites_origin
+    ON connected_sites (origin);
+
+CREATE INDEX IF NOT EXISTS idx_connected_sites_tenant
+    ON connected_sites (tenant_id);

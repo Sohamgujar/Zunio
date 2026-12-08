@@ -755,6 +755,41 @@ class CustomerAccount(Base):
     )
 
 
+class ConnectedSite(Base):
+    """A business's own website connected to ZeroLeak (one origin belongs to one business).
+
+    By default the site shows ZeroLeak's chat + token buttons (everything runs on ZeroLeak).
+    `integrated` is switched on by the ZeroLeak team only; it lets the site call the public
+    customer/queue APIs from its own pages (CORS), e.g. a custom booking flow.
+    """
+
+    __tablename__ = "connected_sites"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+    )
+    origin: Mapped[str] = mapped_column(Text, nullable=False)
+    integrated: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    connected_by: Mapped[str | None] = mapped_column(Text, nullable=True)
+    integrated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        Index("uq_connected_sites_origin", "origin", unique=True),
+        Index("idx_connected_sites_tenant", "tenant_id"),
+    )
+
+
 class StaffUser(Base):
     """Tenant-scoped staff account (receptionist or admin) invited by email."""
 

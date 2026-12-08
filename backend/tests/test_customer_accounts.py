@@ -188,6 +188,23 @@ def test_register_login_and_me() -> None:
     assert good.json()["customer"]["email"] == "aarav@example.com"
 
 
+def test_unknown_business_or_booking_off_gets_no_account_or_token() -> None:
+    off = _lounge("closed-cafe")
+    off.booking_enabled = False
+    db = _DB([_lounge(), off])
+    client = _client(db)
+    assert client.post("/api/public/not-on-zeroleak/customers/register", json=REG).status_code == 404
+    assert client.post("/api/public/closed-cafe/customers/register", json=REG).status_code == 404
+    assert client.get("/api/public/not-on-zeroleak/queue").status_code == 404
+    token = _register(client)
+    res = client.post(
+        "/api/public/not-on-zeroleak/queue/request", json={"notes": "PC 1"}, headers={"X-Customer-Token": token}
+    )
+    assert res.status_code in (403, 404)  # refused: no such business, or not your business
+    assert db.accounts and all(a.tenant_id == db.tenants[0].id for a in db.accounts)
+    assert db.tokens == []
+
+
 def test_me_requires_login() -> None:
     client = _client(_DB([_lounge()]))
     assert client.get("/api/public/ludus/customers/me").status_code == 401

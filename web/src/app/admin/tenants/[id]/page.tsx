@@ -1,6 +1,7 @@
 "use client";
 
 import { Linkify } from "@/components/chat/Linkify";
+import { AdminConnectedSites } from "@/components/admin/AdminConnectedSites";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -300,6 +301,8 @@ export default function AdminTenantPage() {
         />
         <Stat label="Last activity" value={when(t.last_activity_at)} compact />
       </dl>
+
+      <AdminConnectedSites tenantId={t.id} />
 
       <section className="rounded-xl border border-[#E6DFD5] bg-white p-4 shadow-2xs">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

@@ -24,6 +24,7 @@ import {
   type Tenant,
 } from "@/lib/api";
 import { usePolling } from "@/components/chat/usePolling";
+import { ConnectedSitesPanel } from "@/components/ConnectedSitesPanel";
 
 const STATE_FILTERS: Array<LeadState | "ALL"> = [
   "ALL",
@@ -484,7 +485,7 @@ function DashboardContent() {
                     : "bg-[#E8F3EC] text-[#1B4332] hover:bg-[#D8ECDF]"
                 }`}
               >
-                {showQrKit ? "Hide QR & Link" : "Share Link & QR"}
+                {showQrKit ? "Hide Link, QR & Website" : "Link, QR & Website"}
               </button>
             )}
             <Link
@@ -535,6 +536,7 @@ function DashboardContent() {
 
       {overview && (
         <>
+          <ConnectedSitesPanel tenantId={overview.tenant.id} bannerOnly />
           {/* Unified Calm Summary Strip (Replaces 7 noisy separate boxes) */}
           <section className="card-elevated overflow-hidden rounded-3xl">
             <dl className="grid grid-cols-2 divide-y divide-[#EFEAE2] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
@@ -677,6 +679,7 @@ function DashboardContent() {
                 publicSlug={overview.tenant.public_slug}
                 bookingEnabled={overview.tenant.booking_enabled !== false}
               />
+              <ConnectedSitesPanel tenantId={overview.tenant.id} />
             </div>
           )}
 

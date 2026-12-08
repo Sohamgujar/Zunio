@@ -604,6 +604,28 @@ export interface PublicQueueResponse {
   } | null;
 }
 
+export interface ConnectedSite {
+  id: string;
+  origin: string;
+  integrated: boolean;
+  connected_by: string | null;
+  created_at: string | null;
+  integrated_at: string | null;
+}
+
+export interface AdminConnectedSite extends ConnectedSite {
+  tenant_id: string;
+  business_name: string;
+  public_slug: string | null;
+}
+
+export interface ConnectPreview {
+  origin: string;
+  return_url: string;
+  taken: boolean;
+  connected_business_name: string | null;
+}
+
 export interface CustomerProfile {
   id: string;
   name: string;
@@ -1155,6 +1177,31 @@ export const api = {
     request<{ ok: boolean }>(`/api/admin/tenants/${id}/impersonate`, { method: "POST" }),
   stopImpersonation: () =>
     request<unknown>("/api/auth/stop-impersonation", { method: "POST" }),
+
+  adminSites: (tenantId?: string) =>
+    request<AdminConnectedSite[]>(
+      `/api/admin/sites${tenantId ? `?tenant_id=${encodeURIComponent(tenantId)}` : ""}`
+    ),
+  adminSetSiteIntegrated: (siteId: string, integrated: boolean) =>
+    request<ConnectedSite>(`/api/admin/sites/${siteId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ integrated }),
+    }),
+
+  // "Connect with ZeroLeak": a business's own website.
+  listSites: (tenantId: string) =>
+    request<{ sites: ConnectedSite[]; widget_src: string }>(`/api/sites/${tenantId}`),
+  connectPreview: (token: string) =>
+    request<ConnectPreview>(
+      `/api/public/sites/connect-preview?t=${encodeURIComponent(token)}`
+    ),
+  connectSite: (tenantId: string, connectToken: string) =>
+    request<{ site: ConnectedSite; redirect_url: string; already_connected: boolean }>(
+      `/api/sites/${tenantId}/connect`,
+      { method: "POST", body: JSON.stringify({ connect_token: connectToken }) }
+    ),
+  disconnectSite: (tenantId: string, siteId: string) =>
+    request<void>(`/api/sites/${tenantId}/${siteId}`, { method: "DELETE" }),
 
   getAdminOverview: () => request<AdminOverviewResponse>("/api/admin/overview"),
 
