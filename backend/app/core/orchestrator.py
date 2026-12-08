@@ -53,6 +53,10 @@ from app.core.models import (
 from app.core.phone import effective_contact_phone
 from app.core.rate_limit import reply_allowance_ok
 from app.core.state_machine import assert_billing_active, is_ai_paused, transition_lead
+from app.services import answer_cache
+from app.services.attachments import build_attachments
+from app.services.business_profile import booking_on, location_point, products_on
+from app.services.customers import login_required
 from app.services.gcal import (
     CalendarNotConnectedError,
     GoogleCalendarService,
@@ -62,11 +66,8 @@ from app.services.gcal import (
     find_local_available_slots,
     resolve_service_duration,
 )
-from app.services import answer_cache
-from app.services.attachments import build_attachments
-from app.services.business_profile import booking_on, location_point, products_on
-from app.services.queue import request_token, resolve_active_session, summarize_queue_for_ai
 from app.services.llm_client import MultiProviderLLMClient
+from app.services.queue import request_token, resolve_active_session, summarize_queue_for_ai
 from app.services.usage import usage_context
 
 ChunkRetrieverFn = Callable[[AsyncSession, uuid.UUID, str], Awaitable[list[RetrievedChunk]]]
@@ -694,7 +695,14 @@ async def _process_inbound_message_impl(
                         if booking_phone
                         else None
                     )
-                    if dup_appt is not None:
+                    if login_required(tenant) and lead.customer_phone.startswith("web_"):
+                        # Anonymous web chat can't book when the business requires a customer login.
+                        draft_reply = (
+                            f"To book at {tenant.business_name}, please log in to your account on "
+                            "the booking page first, then request your token there."
+                        )
+                        lead.proposed_slots = []
+                    elif dup_appt is not None:
                         draft_reply = (
                             "This phone number already has an active booking for that appointment time. "
                             "If you'd like to change it, please cancel your existing appointment first."

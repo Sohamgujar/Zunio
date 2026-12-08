@@ -24,6 +24,7 @@ from app.api.cron import router as cron_router
 from app.api.dashboard import router as dashboard_router
 from app.api.onboarding import router as onboarding_router
 from app.api.public_chat import router as public_chat_router
+from app.api.customers import customers_router
 from app.api.queue import desk_router, public_queue_router
 from app.api.staff import router as staff_router
 from app.api.webhooks_billing import router as billing_router
@@ -163,6 +164,9 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     )
 
     origin_candidates = {settings.web_base_url.rstrip("/")}
+    origin_candidates.update(
+        o.strip().rstrip("/") for o in settings.public_site_origins.split(",") if o.strip()
+    )
     if not is_prod:
         origin_candidates.add("http://localhost:3000")
     allowed_origins = [o for o in origin_candidates if o]
@@ -172,7 +176,14 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         allow_origins=allowed_origins,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "X-Visitor-Token", "X-Admin-Secret", "X-Cron-Secret"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "X-Visitor-Token",
+            "X-Customer-Token",
+            "X-Admin-Secret",
+            "X-Cron-Secret",
+        ],
     )
 
     app.include_router(auth_router)
@@ -187,6 +198,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     app.include_router(appointments_router)
     app.include_router(desk_router)
     app.include_router(public_queue_router)
+    app.include_router(customers_router)
     app.include_router(staff_router)
     app.include_router(billing_router)
     app.include_router(admin_router)

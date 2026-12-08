@@ -506,3 +506,32 @@ CREATE TABLE IF NOT EXISTS staff_users (
 
 CREATE INDEX IF NOT EXISTS idx_staff_users_tenant_role
     ON staff_users (tenant_id, role);
+
+-- -----------------------------------------------------------------------------
+-- 10. Customer Accounts (website login before requesting a token)
+-- -----------------------------------------------------------------------------
+
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS require_customer_login BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE TABLE IF NOT EXISTS customer_accounts (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id       UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    email           TEXT NOT NULL,
+    password_hash   TEXT NOT NULL,
+    name            TEXT NOT NULL,
+    phone           TEXT NOT NULL,
+    is_active       BOOLEAN NOT NULL DEFAULT TRUE,
+    last_login_at   TIMESTAMPTZ,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_customer_accounts_tenant_email
+    ON customer_accounts (tenant_id, email);
+
+ALTER TABLE queue_tokens ADD COLUMN IF NOT EXISTS customer_account_id UUID
+    REFERENCES customer_accounts(id) ON DELETE SET NULL;
+
+CREATE INDEX IF NOT EXISTS idx_queue_tokens_customer_account
+    ON queue_tokens (customer_account_id)
+    WHERE customer_account_id IS NOT NULL;

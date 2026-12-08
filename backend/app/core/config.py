@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     app_env: str = "development"
     app_base_url: str = "http://localhost:8000"
     web_base_url: str = "http://localhost:3000"
+    # Comma-separated origins of businesses' own websites allowed to call the public
+    # customer + queue APIs from the browser, e.g. "https://ludus.in,https://www.ludus.in".
+    public_site_origins: str = ""
+    customer_token_expire_minutes: int = 60 * 24 * 30  # 30 days
     secret_key: str = "dev-secret-key-change-me"
     token_encryption_key: str = ""
     cron_secret: str = "dev-cron-secret"

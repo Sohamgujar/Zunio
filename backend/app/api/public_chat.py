@@ -16,22 +16,31 @@ from datetime import date, datetime
 from typing import Any, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+    status,
+)
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agents.schemas import ChatAttachment, ChatTurn, TimeSlot
-from app.services.attachments import parse_attachments
-from app.core.auth import VisitorClaims, require_visitor_session
+from app.core.auth import (
+    CustomerClaims,
+    VisitorClaims,
+    optional_customer_session,
+    require_visitor_session,
+)
 from app.core.config import Settings, get_settings
 from app.core.db import get_db
-from app.services.business_profile import (
-    booking_on,
-    location_point,
-    normalize_business_type,
-    products_on,
-)
 from app.core.models import (
     Appointment,
     AppointmentStatus,
@@ -53,6 +62,14 @@ from app.core.rate_limit import (
     rate_limiter,
 )
 from app.core.state_machine import BillingInactiveError, transition_lead
+from app.services.attachments import parse_attachments
+from app.services.business_profile import (
+    booking_on,
+    location_point,
+    normalize_business_type,
+    products_on,
+)
+from app.services.customers import get_customer_account, login_required
 from app.services.gcal import (
     CalendarNotConnectedError,
     GoogleCalendarService,
@@ -872,6 +889,7 @@ async def book_public_token(
     db: AsyncSession = Depends(get_db),
     settings: Settings = Depends(get_settings),
     limiter: SlidingWindowRateLimiter = Depends(get_public_rate_limiter),
+    customer: CustomerClaims | None = Depends(optional_customer_session),
 ) -> PublicChatMessageResponse:
     """Reserve a calendar slot and issue a pending-approval token for the reception desk."""
     tenant = await _get_tenant_by_slug_or_404(db, slug)
@@ -894,10 +912,21 @@ async def book_public_token(
         limiter=limiter,
     )
 
-    cleaned_name = payload.customer_name.strip()
+    # isinstance: handlers are also called directly in tests, where the default is Depends(...)
+    account = (
+        await get_customer_account(db, tenant, customer)
+        if isinstance(customer, CustomerClaims)
+        else None
+    )
+    if account is None and login_required(tenant):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=f"Please log in to your {tenant.business_name} account to book.",
+        )
+    cleaned_name = account.name if account else payload.customer_name.strip()
     if not cleaned_name:
         raise HTTPException(status_code=422, detail="Please enter your name.")
-    contact_phone = normalize_phone(payload.customer_phone.strip())
+    contact_phone = normalize_phone(account.phone if account else payload.customer_phone.strip())
     if contact_phone is None:
         raise HTTPException(status_code=422, detail="Enter a valid mobile number.")
 
@@ -986,6 +1015,7 @@ async def book_public_token(
         source="web",
         lead_id=lead.id,
         notes=combined_notes,
+        customer_account_id=account.id if account else None,
     )
 
     lead.proposed_slots = []

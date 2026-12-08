@@ -12,13 +12,19 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dashboard import _get_tenant_or_404
-from app.core.auth import AuthClaims, require_tenant_member
+from app.core.auth import (
+    AuthClaims,
+    CustomerClaims,
+    optional_customer_session,
+    require_tenant_member,
+)
 from app.core.config import get_settings
 from app.core.db import get_db
 from app.core.models import QueueToken, QueueTokenStatus, Tenant
 from app.core.phone import normalize_phone
 from app.core.rate_limit import extract_client_ip, rate_limiter
 from app.services.business_profile import booking_on
+from app.services.customers import get_customer_account, login_required
 from app.services.queue import (
     QueueAlertItem,
     QueueSnapshot,
@@ -88,6 +94,7 @@ class QueueSnapshotResponse(BaseModel):
     avg_token_minutes: int
     queue_paused: bool
     whatsapp_connected: bool
+    require_customer_login: bool = False
     now_serving: QueueTokenItem | None = None
     waiting: list[QueueTokenItem]
     pending: list[QueueTokenItem]
@@ -128,6 +135,7 @@ class QueueConfigPatchRequest(BaseModel):
     require_booking_approval: bool | None = None
     avg_token_minutes: int | None = Field(default=None, ge=1, le=120)
     queue_paused: bool | None = None
+    require_customer_login: bool | None = None
     queue_sessions: list[QueueSessionItem] | None = None
 
 
@@ -153,12 +161,14 @@ class PublicQueueResponse(BaseModel):
     est_wait_minutes: int
     avg_token_minutes: int
     queue_paused: bool
+    require_customer_login: bool = False
     my_token: PublicMyTokenOut | None = None
 
 
 class PublicTokenRequestIn(BaseModel):
-    customer_name: str = Field(..., min_length=1, max_length=120)
-    customer_phone: str = Field(..., min_length=6, max_length=32)
+    # Optional when the customer is logged in (their account supplies both).
+    customer_name: str | None = Field(default=None, max_length=120)
+    customer_phone: str | None = Field(default=None, max_length=32)
     session_key: str | None = Field(default=None, max_length=40)
     notes: str | None = Field(default=None, max_length=500)
 
@@ -222,6 +232,7 @@ def _serialize_snapshot(tenant: Tenant, snap: QueueSnapshot) -> QueueSnapshotRes
             (getattr(tenant, "whatsapp_phone_id", None) or "").strip()
             and (getattr(tenant, "whatsapp_access_token", None) or "").strip()
         ),
+        require_customer_login=login_required(tenant),
         now_serving=_serialize_token(snap.now_serving) if snap.now_serving else None,
         waiting=[_serialize_token(r) for r in snap.waiting],
         pending=[_serialize_token(r) for r in snap.pending],
@@ -272,6 +283,8 @@ async def update_desk_config(
         tenant.avg_token_minutes = payload.avg_token_minutes
     if payload.queue_paused is not None:
         tenant.queue_paused = payload.queue_paused
+    if payload.require_customer_login is not None:
+        tenant.require_customer_login = payload.require_customer_login
     if payload.queue_sessions is not None:
         tenant.queue_sessions = [s.model_dump() for s in payload.queue_sessions]
     await db.flush()
@@ -462,6 +475,7 @@ async def get_public_queue(
         est_wait_minutes=len(snap.waiting) * snap.avg_token_minutes,
         avg_token_minutes=snap.avg_token_minutes,
         queue_paused=snap.queue_paused,
+        require_customer_login=login_required(tenant),
         my_token=my_token_out,
     )
 
@@ -476,6 +490,7 @@ async def request_public_token(
     payload: PublicTokenRequestIn,
     request: Request,
     db: AsyncSession = Depends(get_db),
+    customer: CustomerClaims | None = Depends(optional_customer_session),
 ) -> PublicTokenRequestOut:
     settings = get_settings()
     ip = extract_client_ip(request, settings=settings)
@@ -500,7 +515,27 @@ async def request_public_token(
             detail="This business has paused new token requests right now.",
         )
 
-    phone = normalize_phone(payload.customer_phone)
+    # Logged-in customers book under their account's name and number; businesses that
+    # require login refuse anonymous requests here, whichever page they came from.
+    # isinstance: handlers are also called directly in tests, where the default is Depends(...)
+    account = (
+        await get_customer_account(db, tenant, customer)
+        if isinstance(customer, CustomerClaims)
+        else None
+    )
+    if account is None and login_required(tenant):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=f"Please log in to your {tenant.business_name} account to request a token.",
+        )
+    if account is not None:
+        customer_name = account.name
+        phone = normalize_phone(account.phone)
+    else:
+        customer_name = (payload.customer_name or "").strip()
+        if not customer_name:
+            raise HTTPException(status_code=422, detail="Please enter your name.")
+        phone = normalize_phone(payload.customer_phone or "")
     if phone is None:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -523,11 +558,12 @@ async def request_public_token(
     row = await request_token(
         db,
         tenant,
-        customer_name=payload.customer_name,
+        customer_name=customer_name,
         customer_phone=phone,
         session_key=session["key"],
         source="web",
         notes=payload.notes,
+        customer_account_id=account.id if account else None,
     )
     await db.commit()
 

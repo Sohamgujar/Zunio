@@ -179,6 +179,10 @@ class Tenant(Base):
     queue_paused: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # When on, web token requests need a logged-in customer account (no anonymous bookings).
+    require_customer_login: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
 
     # Billing
     billing_provider: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -675,6 +679,9 @@ class QueueToken(Base):
     lead_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("leads.id", ondelete="SET NULL"), nullable=True
     )
+    customer_account_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("customer_accounts.id", ondelete="SET NULL"), nullable=True
+    )
     queue_date: Mapped[date] = mapped_column(Date, nullable=False)
     session_key: Mapped[str] = mapped_column(Text, nullable=False, default="default", server_default="default")
     token_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -714,6 +721,37 @@ class QueueToken(Base):
             "session_key",
             "status",
         ),
+    )
+
+
+class CustomerAccount(Base):
+    """A customer's login for one business's website (email + password, scoped per tenant)."""
+
+    __tablename__ = "customer_accounts"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+    )
+    email: Mapped[str] = mapped_column(Text, nullable=False)
+    password_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    phone: Mapped[str] = mapped_column(Text, nullable=False)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
+    )
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        Index("uq_customer_accounts_tenant_email", "tenant_id", "email", unique=True),
     )
 
 

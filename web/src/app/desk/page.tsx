@@ -39,6 +39,7 @@ export default function ReceptionistDeskPage() {
   const [showSettings, setShowSettings] = useState(false);
   const [avgMinutes, setAvgMinutes] = useState(10);
   const [bookingMode, setBookingMode] = useState<BookingMode>("token_queue");
+  const [requireLogin, setRequireLogin] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
   const showToast = useCallback((msg: string) => {
@@ -91,6 +92,7 @@ export default function ReceptionistDeskPage() {
         setSessionKey((prev) => prev || data.session_key);
         setAvgMinutes(data.avg_token_minutes);
         setBookingMode((data.booking_mode as BookingMode) || "token_queue");
+        setRequireLogin(!!data.require_customer_login);
         setError(null);
       } catch (err) {
         if (!opts?.silent) {
@@ -226,6 +228,7 @@ export default function ReceptionistDeskPage() {
       const updated = await api.updateDeskConfig(tenantId, {
         booking_mode: bookingMode,
         avg_token_minutes: avgMinutes,
+        require_customer_login: requireLogin,
       });
       setSnap(updated);
       setShowSettings(false);
@@ -727,6 +730,20 @@ export default function ReceptionistDeskPage() {
                       className="mt-1 w-full rounded-xl border border-[#E5DEC9] px-3 py-2 text-sm"
                     />
                   </div>
+                  <label className="flex items-start gap-2 text-xs text-[#575049]">
+                    <input
+                      type="checkbox"
+                      checked={requireLogin}
+                      onChange={(e) => setRequireLogin(e.target.checked)}
+                      className="mt-0.5"
+                    />
+                    <span>
+                      <span className="font-medium">Customers must log in to request a token</span>
+                      <br />
+                      Online requests need an account (email + password) on your booking page or
+                      your own website. Walk-ins you add here are not affected.
+                    </span>
+                  </label>
                   <button
                     type="submit"
                     disabled={busy}

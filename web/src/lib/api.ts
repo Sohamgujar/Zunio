@@ -571,6 +571,7 @@ export interface QueueSnapshotResponse {
   sessions: QueueSessionItem[];
   avg_token_minutes: number;
   queue_paused: boolean;
+  require_customer_login?: boolean;
   whatsapp_connected: boolean;
   now_serving: QueueTokenItem | null;
   waiting: QueueTokenItem[];
@@ -592,6 +593,7 @@ export interface PublicQueueResponse {
   est_wait_minutes: number;
   avg_token_minutes: number;
   queue_paused: boolean;
+  require_customer_login?: boolean;
   my_token: {
     id: string;
     status: string;
@@ -600,6 +602,32 @@ export interface PublicQueueResponse {
     people_ahead: number | null;
     est_wait_minutes: number | null;
   } | null;
+}
+
+export interface CustomerProfile {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+}
+
+export interface CustomerSession {
+  access_token: string;
+  customer: CustomerProfile;
+}
+
+export interface CustomerTokenItem {
+  id: string;
+  status: string;
+  token_number: number | null;
+  queue_date: string;
+  session_key: string;
+  session_label: string | null;
+  notes: string | null;
+  people_ahead: number | null;
+  est_wait_minutes: number | null;
+  now_serving_number: number | null;
+  created_at: string;
 }
 
 export interface OwnerAppointmentItem {
@@ -1259,6 +1287,7 @@ export const api = {
       require_booking_approval?: boolean;
       avg_token_minutes?: number;
       queue_paused?: boolean;
+      require_customer_login?: boolean;
       queue_sessions?: QueueSessionItem[];
     }
   ) =>
@@ -1325,7 +1354,8 @@ export const api = {
 
   requestPublicToken: (
     slug: string,
-    payload: { customer_name: string; customer_phone: string; session_key?: string; notes?: string }
+    payload: { customer_name?: string; customer_phone?: string; session_key?: string; notes?: string },
+    customerToken?: string
   ) =>
     request<{
       token_id: string;
@@ -1337,5 +1367,33 @@ export const api = {
     }>(`/api/public/${encodeURIComponent(slug)}/queue/request`, {
       method: "POST",
       body: JSON.stringify(payload),
+      headers: customerToken ? { "X-Customer-Token": customerToken } : undefined,
     }),
+
+  // Customer accounts on a business (login-required token booking).
+  customerRegister: (
+    slug: string,
+    payload: { name: string; email: string; password: string; phone: string }
+  ) =>
+    request<CustomerSession>(`/api/public/${encodeURIComponent(slug)}/customers/register`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  customerLogin: (slug: string, payload: { email: string; password: string }) =>
+    request<CustomerSession>(`/api/public/${encodeURIComponent(slug)}/customers/login`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  customerMe: (slug: string, customerToken: string) =>
+    request<CustomerProfile>(`/api/public/${encodeURIComponent(slug)}/customers/me`, {
+      headers: { "X-Customer-Token": customerToken },
+    }),
+
+  customerTokens: (slug: string, customerToken: string) =>
+    request<{ business_name: string; tokens: CustomerTokenItem[] }>(
+      `/api/public/${encodeURIComponent(slug)}/customers/tokens`,
+      { headers: { "X-Customer-Token": customerToken } }
+    ),
 };

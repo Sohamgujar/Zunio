@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { api, ApiError, type PublicQueueResponse } from "@/lib/api";
+import {
+  api,
+  ApiError,
+  type CustomerProfile,
+  type CustomerTokenItem,
+  type PublicQueueResponse,
+} from "@/lib/api";
 import { usePolling } from "@/components/chat/usePolling";
 import {
   isCustomerApp,
@@ -27,6 +33,14 @@ export default function PublicQueueTrackerPage() {
   const [inCustomerApp, setInCustomerApp] = useState(false);
   const [showAppPrompt, setShowAppPrompt] = useState(false);
   const [handoffFrom, setHandoffFrom] = useState<string>("");
+  // Customer account (when the business requires a login to request tokens).
+  const [customerToken, setCustomerToken] = useState<string>("");
+  const [customer, setCustomer] = useState<CustomerProfile | null>(null);
+  const [myTokens, setMyTokens] = useState<CustomerTokenItem[]>([]);
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const customerKey = `zl_customer_${slug}`;
 
   useEffect(() => {
     const appMode = isCustomerApp();
@@ -73,7 +87,75 @@ export default function PublicQueueTrackerPage() {
     if (!slug || typeof window === "undefined") return;
     const saved = window.localStorage.getItem(`zl_queue_phone_${slug}`);
     if (saved) setPhone(saved);
+    try {
+      const savedCustomer = window.localStorage.getItem(`zl_customer_${slug}`);
+      if (savedCustomer) setCustomerToken(savedCustomer);
+    } catch {
+      // Storage blocked: the customer logs in again.
+    }
   }, [slug]);
+
+  const logOut = useCallback(() => {
+    setCustomerToken("");
+    setCustomer(null);
+    setMyTokens([]);
+    try {
+      window.localStorage.removeItem(customerKey);
+    } catch {
+      // ignore
+    }
+  }, [customerKey]);
+
+  const loadCustomer = useCallback(async () => {
+    if (!slug || !customerToken) return;
+    try {
+      const [me, mine] = await Promise.all([
+        customer ? Promise.resolve(customer) : api.customerMe(slug, customerToken),
+        api.customerTokens(slug, customerToken),
+      ]);
+      setCustomer(me);
+      setMyTokens(mine.tokens);
+    } catch (err) {
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403)) logOut();
+    }
+  }, [slug, customerToken, customer, logOut]);
+
+  useEffect(() => {
+    void loadCustomer();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug, customerToken]);
+
+  usePolling(() => loadCustomer(), 8000, !!slug && !!customerToken && !submitting);
+
+  const handleAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!slug || submitting) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const session =
+        authMode === "register"
+          ? await api.customerRegister(slug, {
+              name: name.trim(),
+              email: email.trim(),
+              password,
+              phone: phone.trim(),
+            })
+          : await api.customerLogin(slug, { email: email.trim(), password });
+      try {
+        window.localStorage.setItem(customerKey, session.access_token);
+      } catch {
+        // ignore
+      }
+      setPassword("");
+      setCustomer(session.customer);
+      setCustomerToken(session.access_token);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not sign you in.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const load = useCallback(
     async (opts?: { silent?: boolean }) => {
@@ -124,17 +206,23 @@ export default function PublicQueueTrackerPage() {
 
   const handleRequestToken = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!slug || submitting || !name.trim() || !phone.trim()) return;
+    if (!slug || submitting) return;
+    if (!customerToken && (!name.trim() || !phone.trim())) return;
     setSubmitting(true);
     setError(null);
     try {
-      await api.requestPublicToken(slug, {
-        customer_name: name.trim(),
-        customer_phone: phone.trim(),
-        session_key: sessionKey || data?.session_key,
-        notes: notes.trim() || undefined,
-      });
-      if (typeof window !== "undefined") {
+      await api.requestPublicToken(
+        slug,
+        {
+          customer_name: customerToken ? undefined : name.trim(),
+          customer_phone: customerToken ? undefined : phone.trim(),
+          session_key: sessionKey || data?.session_key,
+          notes: notes.trim() || undefined,
+        },
+        customerToken || undefined
+      );
+      if (customerToken) await loadCustomer();
+      if (typeof window !== "undefined" && !customerToken) {
         window.localStorage.setItem(`zl_queue_phone_${slug}`, phone.trim());
       }
       await load({ silent: true });
@@ -170,6 +258,12 @@ export default function PublicQueueTrackerPage() {
   }
 
   if (!data) return null;
+
+  // A logged-in customer's own token comes from their account; otherwise from the saved phone.
+  const accountToken =
+    myTokens.find((t) => ["pending_approval", "waiting", "called"].includes(t.status)) ?? null;
+  const myToken = customerToken ? accountToken : data.my_token;
+  const needsLogin = !!data.require_customer_login && !customerToken;
 
   return (
     <div className="mx-auto max-w-md px-4 py-8">
@@ -266,10 +360,22 @@ export default function PublicQueueTrackerPage() {
         </div>
       )}
 
+      {customer && (
+        <div className="mt-4 flex items-center justify-between rounded-xl border border-[#E5DEC9] bg-white px-4 py-2.5 text-xs text-[#575049]">
+          <span>
+            Signed in as <span className="font-semibold text-[#1F1C18]">{customer.name}</span> ·{" "}
+            {customer.email}
+          </span>
+          <button type="button" onClick={logOut} className="font-medium text-[#1B4332] underline">
+            Log out
+          </button>
+        </div>
+      )}
+
       {/* Patient's Own Token Status */}
-      {data.my_token && (
+      {myToken && (
         <div className="mt-4 rounded-2xl border border-[#D4E2D9] bg-white p-5 shadow-sm">
-          {data.my_token.status === "pending_approval" ? (
+          {myToken.status === "pending_approval" ? (
             <div className="text-center">
               <span className="inline-block rounded-full bg-[#FEF6E6] px-3 py-1 text-xs font-semibold text-[#9A6312]">
                 Pending Reception Approval
@@ -279,48 +385,49 @@ export default function PublicQueueTrackerPage() {
                 once accepted.
               </p>
             </div>
-          ) : data.my_token.status === "called" ? (
+          ) : myToken.status === "called" ? (
             <div className="text-center">
               <span className="inline-block rounded-full bg-[#E8F3EC] px-3 py-1 text-xs font-semibold text-[#1B4332]">
                 It&apos;s Your Turn!
               </span>
               <p className="mt-2 font-mono text-3xl font-bold text-[#1B4332]">
-                Token #{data.my_token.token_number}
+                Token #{myToken.token_number}
               </p>
               <p className="mt-1 text-xs text-[#6B645C]">Please proceed to reception now.</p>
             </div>
-          ) : data.my_token.status === "waiting" ? (
+          ) : myToken.status === "waiting" ? (
             <div className="text-center">
               <p className="text-xs font-medium uppercase tracking-wider text-[#6B645C]">
                 Your Confirmed Token
               </p>
               <p className="mt-1 font-mono text-3xl font-bold text-[#1B4332]">
-                #{data.my_token.token_number}
+                #{myToken.token_number}
               </p>
               <p className="mt-2 text-sm font-medium text-[#1F1C18]">
-                {data.my_token.people_ahead === 0
+                {myToken.people_ahead === 0
                   ? "You are next!"
-                  : `${data.my_token.people_ahead} ${data.my_token.people_ahead === 1 ? "person" : "people"} ahead · ~${data.my_token.est_wait_minutes} min`}
+                  : `${myToken.people_ahead} ${myToken.people_ahead === 1 ? "person" : "people"} ahead · ~${myToken.est_wait_minutes} min`}
               </p>
             </div>
           ) : (
             <div className="text-center text-xs text-[#6B645C]">
-              Token #{data.my_token.token_number ?? "—"} status: {data.my_token.status}
+              Token #{myToken.token_number ?? "—"} status: {myToken.status}
             </div>
           )}
         </div>
       )}
 
       {/* Request Token Form */}
-      {(!data.my_token ||
-        ["served", "skipped", "cancelled"].includes(data.my_token.status)) && (
+      {needsLogin && (
         <form
-          onSubmit={handleRequestToken}
+          onSubmit={handleAuth}
           className="mt-4 space-y-3 rounded-2xl border border-[#E5DEC9] bg-white p-5 shadow-sm"
         >
-          <h2 className="text-sm font-semibold text-[#1F1C18]">Book a Token from Home</h2>
+          <h2 className="text-sm font-semibold text-[#1F1C18]">
+            {authMode === "login" ? "Log in to request a token" : "Create your account"}
+          </h2>
           <p className="text-xs text-[#6B645C]">
-            Enter your name and mobile number. Reception will approve and send your token number.
+            {data.business_name} takes online token requests from signed-in customers only.
           </p>
           {handoffFrom && notes && (
             <div className="rounded-xl border border-[#D4E2D9] bg-[#F8FBF9] px-3 py-2 text-xs text-[#1F1C18]">
@@ -328,22 +435,103 @@ export default function PublicQueueTrackerPage() {
               <p className="mt-0.5">{notes}</p>
             </div>
           )}
+          {authMode === "register" && (
+            <>
+              <input
+                type="text"
+                required
+                placeholder="Your full name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full rounded-xl border border-[#E5DEC9] px-3 py-2.5 text-sm"
+              />
+              <input
+                type="tel"
+                required
+                placeholder="10-digit WhatsApp / mobile number"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="w-full rounded-xl border border-[#E5DEC9] px-3 py-2.5 text-sm"
+              />
+            </>
+          )}
           <input
-            type="text"
+            type="email"
             required
-            placeholder="Your full name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+            autoComplete="email"
+            placeholder="Email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             className="w-full rounded-xl border border-[#E5DEC9] px-3 py-2.5 text-sm"
           />
           <input
-            type="tel"
+            type="password"
             required
-            placeholder="10-digit WhatsApp / mobile number"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            minLength={authMode === "register" ? 8 : undefined}
+            autoComplete={authMode === "register" ? "new-password" : "current-password"}
+            placeholder={authMode === "register" ? "Password (8+ characters)" : "Password"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
             className="w-full rounded-xl border border-[#E5DEC9] px-3 py-2.5 text-sm"
           />
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full rounded-xl bg-[#1B4332] py-3 text-sm font-semibold text-white transition hover:bg-[#143326] disabled:opacity-50"
+          >
+            {submitting ? "Please wait…" : authMode === "login" ? "Log in" : "Create account"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setAuthMode(authMode === "login" ? "register" : "login");
+              setError(null);
+            }}
+            className="w-full text-xs font-medium text-[#1B4332] underline"
+          >
+            {authMode === "login" ? "New here? Create an account" : "Already have an account? Log in"}
+          </button>
+        </form>
+      )}
+
+      {!needsLogin && (!myToken ||
+        ["served", "skipped", "cancelled"].includes(myToken.status)) && (
+        <form
+          onSubmit={handleRequestToken}
+          className="mt-4 space-y-3 rounded-2xl border border-[#E5DEC9] bg-white p-5 shadow-sm"
+        >
+          <h2 className="text-sm font-semibold text-[#1F1C18]">Book a Token from Home</h2>
+          <p className="text-xs text-[#6B645C]">
+            {customer
+              ? "Reception will approve your request and your token number will appear here."
+              : "Enter your name and mobile number. Reception will approve and send your token number."}
+          </p>
+          {handoffFrom && notes && (
+            <div className="rounded-xl border border-[#D4E2D9] bg-[#F8FBF9] px-3 py-2 text-xs text-[#1F1C18]">
+              <p className="font-semibold text-[#1B4332]">From {handoffFrom}</p>
+              <p className="mt-0.5">{notes}</p>
+            </div>
+          )}
+          {!customer && (
+            <>
+              <input
+                type="text"
+                required
+                placeholder="Your full name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full rounded-xl border border-[#E5DEC9] px-3 py-2.5 text-sm"
+              />
+              <input
+                type="tel"
+                required
+                placeholder="10-digit WhatsApp / mobile number"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="w-full rounded-xl border border-[#E5DEC9] px-3 py-2.5 text-sm"
+              />
+            </>
+          )}
           <input
             type="text"
             placeholder="Reason / visit note (optional)"

@@ -397,6 +397,85 @@ def decode_visitor_token(token: str, settings: Settings | None = None) -> Visito
     return VisitorClaims.model_validate(raw)
 
 
+class CustomerClaims(BaseModel):
+    """A logged-in customer of one business (website login before booking)."""
+
+    sub: str  # customer_accounts.id
+    tenant_id: uuid.UUID
+    slug: str
+    token_type: Literal["customer"] = "customer"
+    iat: int
+    exp: int
+
+    @property
+    def customer_id(self) -> uuid.UUID:
+        return uuid.UUID(self.sub)
+
+
+def create_customer_token(
+    *,
+    customer_id: uuid.UUID,
+    tenant_id: uuid.UUID,
+    slug: str,
+    settings: Settings | None = None,
+) -> str:
+    cfg = settings or get_settings()
+    now = datetime.now(UTC)
+    exp = now + timedelta(minutes=cfg.customer_token_expire_minutes)
+    payload = {
+        "sub": str(customer_id),
+        "tenant_id": str(tenant_id),
+        "slug": slug,
+        "token_type": "customer",
+        "iat": int(now.timestamp()),
+        "exp": int(exp.timestamp()),
+    }
+    return _jwt_encode(payload, cfg.secret_key)
+
+
+def decode_customer_token(token: str, settings: Settings | None = None) -> CustomerClaims:
+    cfg = settings or get_settings()
+    raw = _jwt_decode(token, cfg.secret_key)
+    if raw.get("token_type") != "customer":
+        raise ValueError("Token is not a customer session token")
+    return CustomerClaims.model_validate(raw)
+
+
+async def optional_customer_session(
+    slug: str,
+    x_customer_token: str | None = Header(default=None, alias="X-Customer-Token"),
+    settings: Settings = Depends(get_settings),
+) -> CustomerClaims | None:
+    """Customer login sent as `X-Customer-Token`; None when absent, 401 when invalid."""
+    raw_token = (x_customer_token or "").strip()
+    if not raw_token:
+        return None
+    try:
+        claims = decode_customer_token(raw_token, settings)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Your login has expired. Please log in again.",
+        ) from exc
+    if claims.slug != slug:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This login belongs to a different business.",
+        )
+    return claims
+
+
+async def require_customer_session(
+    claims: CustomerClaims | None = Depends(optional_customer_session),
+) -> CustomerClaims:
+    if claims is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Please log in first.",
+        )
+    return claims
+
+
 # ---------------------------------------------------------------------------
 # FastAPI Auth & RBAC Dependencies
 # ---------------------------------------------------------------------------

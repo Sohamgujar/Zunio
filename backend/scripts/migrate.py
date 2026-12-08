@@ -41,6 +41,7 @@ EXPECTED_TABLES: tuple[str, ...] = (
     "crawl_jobs",
     "crawl_pages",
     "staff_users",
+    "customer_accounts",
 )
 EXPECTED_INDEXES: tuple[str, ...] = (
     "idx_knowledge_chunks_embedding_hnsw",
@@ -85,6 +86,8 @@ EXPECTED_COLUMNS: tuple[tuple[str, str], ...] = (
     ("tenants", "escalation_contact_phone"),
     ("tenants", "escalation_contact_email"),
     ("tenants", "continue_chat_on_no_context"),
+    ("tenants", "require_customer_login"),
+    ("queue_tokens", "customer_account_id"),
 )
 
 

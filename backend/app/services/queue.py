@@ -316,6 +316,7 @@ async def request_token(
     lead_id: uuid.UUID | None = None,
     notes: str | None = None,
     queue_date: date | None = None,
+    customer_account_id: uuid.UUID | None = None,
 ) -> QueueToken:
     """Create a token request in `pending_approval` (token_number assigned on approval)."""
     q_date = queue_date or tenant_local_date(tenant)
@@ -324,6 +325,7 @@ async def request_token(
         id=uuid.uuid4(),
         tenant_id=tenant.id,
         lead_id=lead_id,
+        customer_account_id=customer_account_id,
         queue_date=q_date,
         session_key=session["key"],
         token_number=None,
