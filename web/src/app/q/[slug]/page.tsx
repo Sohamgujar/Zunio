@@ -26,6 +26,7 @@ export default function PublicQueueTrackerPage() {
   const [error, setError] = useState<string | null>(null);
   const [inCustomerApp, setInCustomerApp] = useState(false);
   const [showAppPrompt, setShowAppPrompt] = useState(false);
+  const [handoffFrom, setHandoffFrom] = useState<string>("");
 
   useEffect(() => {
     const appMode = isCustomerApp();
@@ -37,15 +38,28 @@ export default function PublicQueueTrackerPage() {
       const urlParams = new URLSearchParams(window.location.search);
       const handoffSession = urlParams.get("session")?.trim();
       const handoffPhone = urlParams.get("phone")?.trim();
+      // A business's own website can pre-fill the token form, e.g. a gaming
+      // cafe sending the seats and time picked on its floor plan:
+      // /q/<slug>?name=Aarav&phone=98...&notes=PC 1 (bean bag) · 7pm–9pm
+      const handoffName = urlParams.get("name")?.trim().slice(0, 120);
+      const handoffNotes = urlParams.get("notes")?.trim().slice(0, 500);
+      const handoffSource = urlParams.get("source")?.trim().slice(0, 60);
       if (handoffSession) {
         setSessionKey(handoffSession);
       }
+      if (handoffName) setName(handoffName);
+      if (handoffNotes) setNotes(handoffNotes);
+      if (handoffSource) setHandoffFrom(handoffSource);
       if (handoffPhone) {
         if (slug) {
           window.localStorage.setItem(`zl_queue_phone_${slug}`, handoffPhone);
         }
         setPhone(handoffPhone);
+      }
+      // Keep personal details out of the address bar and browser history.
+      if (handoffPhone || handoffName) {
         urlParams.delete("phone");
+        urlParams.delete("name");
         const qs = urlParams.toString();
         const cleanUrl = `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
         window.history.replaceState(null, "", cleanUrl);
@@ -308,6 +322,12 @@ export default function PublicQueueTrackerPage() {
           <p className="text-xs text-[#6B645C]">
             Enter your name and mobile number. Reception will approve and send your token number.
           </p>
+          {handoffFrom && notes && (
+            <div className="rounded-xl border border-[#D4E2D9] bg-[#F8FBF9] px-3 py-2 text-xs text-[#1F1C18]">
+              <p className="font-semibold text-[#1B4332]">From {handoffFrom}</p>
+              <p className="mt-0.5">{notes}</p>
+            </div>
+          )}
           <input
             type="text"
             required
