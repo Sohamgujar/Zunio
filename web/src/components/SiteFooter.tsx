@@ -13,6 +13,7 @@ const NAV_LINKS = [
 const LEGAL_LINKS = [
   { href: "/privacy", label: "Privacy" },
   { href: "/terms", label: "Terms" },
+  { href: "/data-deletion", label: "Data Deletion" },
 ];
 
 export function SiteFooter() {
@@ -79,13 +80,26 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6DFD5]/80 pt-4 text-[11px] text-[#7D756B]">
-          <p>
-            © {new Date().getFullYear()} {SITE.legalName}. All rights reserved.
-          </p>
-          <p>
-            {SITE.supportEmail} · {SITE.supportPhone}
-          </p>
+        <div className="mt-5 flex flex-col gap-2 border-t border-[#E6DFD5]/80 pt-4 text-[11px] text-[#7D756B]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p>
+              © {new Date().getFullYear()} {SITE.legalName}. All rights reserved. · Udyam Reg:{" "}
+              {SITE.udyamNumber}
+            </p>
+            <p className="flex flex-wrap items-center gap-x-2">
+              <a href={`mailto:${SITE.supportEmail}`} className="hover:text-[#1F1C18] hover:underline">
+                {SITE.supportEmail}
+              </a>
+              <span aria-hidden="true">·</span>
+              <a
+                href={`tel:${SITE.supportPhone.replace(/\s+/g, "")}`}
+                className="hover:text-[#1F1C18] hover:underline"
+              >
+                {SITE.supportPhone}
+              </a>
+            </p>
+          </div>
+          <p>Registered Office: {SITE.address}</p>
         </div>
       </div>
     </footer>

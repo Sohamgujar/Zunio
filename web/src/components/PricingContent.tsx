@@ -3,12 +3,17 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { GCAL_COMING_SOON, WHATSAPP_COMING_SOON } from "@/lib/features";
 import { ADDON, PLANS } from "@/lib/plans";
 import { SpringCard } from "@/components/ui/MotionPrimitives";
 
 export function PricingContent() {
   const reduce = useReducedMotion();
   const [cur, setCur] = useState<"inr" | "usd">("inr");
+  const comingSoonItems = [
+    WHATSAPP_COMING_SOON ? "WhatsApp inbox" : null,
+    GCAL_COMING_SOON ? "Google Calendar sync" : null,
+  ].filter(Boolean);
 
   return (
     <>
@@ -125,12 +130,14 @@ export function PricingContent() {
         </p>
       </div>
 
-      <p data-testid="pricing-coming-soon" className="text-sm text-[#3D3832]">
-        <span className="mr-2 rounded-full bg-[#EFEAE2] px-2.5 py-0.5 text-[11px] font-semibold text-[#6B645C]">
-          Coming soon
-        </span>
-        WhatsApp inbox and Google Calendar sync.
-      </p>
+      {comingSoonItems.length > 0 && (
+        <p data-testid="pricing-coming-soon" className="text-sm text-[#3D3832]">
+          <span className="mr-2 rounded-full bg-[#EFEAE2] px-2.5 py-0.5 text-[11px] font-semibold text-[#6B645C]">
+            Coming soon
+          </span>
+          {comingSoonItems.join(" and ")}.
+        </p>
+      )}
       <p className="text-xs text-[#6B645C]">
         Prices exclude GST, which is added where applicable. Cancel any time.
       </p>

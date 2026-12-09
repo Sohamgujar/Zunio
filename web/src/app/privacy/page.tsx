@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { DraftNotice, TrustPage, TrustSection } from "@/components/TrustPage";
 import { SITE, SITE_IS_DRAFT, SUPPORT_CONTACT_TEXT } from "@/lib/site";
 
@@ -68,10 +69,11 @@ export default function PrivacyPage() {
       <TrustSection heading="Service providers we share data with">
         <p>
           Only as needed to run the service: cloud hosting and database providers, third-party AI
-          language-model API providers that generate replies, Meta (for WhatsApp messages when
-          connected), transactional email providers (for owner notifications and password resets),
-          and payment processors (for subscriptions). Some providers may process data outside India
-          under appropriate contractual and security safeguards.
+          language-model API providers that generate replies, Meta Platforms, Inc. (for WhatsApp
+          Business Platform messaging when connected), transactional email providers (for owner
+          notifications and password resets), and payment processors (for subscriptions). Some
+          providers may process data outside India under appropriate contractual and security
+          safeguards.
         </p>
       </TrustSection>
 
@@ -88,14 +90,23 @@ export default function PrivacyPage() {
         <p>
           You can ask to access, correct or delete your personal data, or withdraw consent, as
           provided under India&apos;s Digital Personal Data Protection Act, 2023. Data deletion
-          requests sent to our support email are fulfilled within 7 days. If you are a customer of a
-          business using {SITE.productName}, you can also contact that business directly.
+          requests sent to our support email are fulfilled within 7 days. For step-by-step
+          instructions, see our{" "}
+          <Link href="/data-deletion" className="underline">
+            User Data Deletion
+          </Link>{" "}
+          page. If you are a customer of a business using {SITE.productName}, you can also contact
+          that business directly.
         </p>
       </TrustSection>
 
       <TrustSection heading="Contact & grievances">
         <p>
           Legal entity: {SITE.legalName}
+          <br />
+          Udyam Registration No.: {SITE.udyamNumber}
+          <br />
+          Registered address: {SITE.address}
           <br />
           Email:{" "}
           {SITE.supportEmail ? (
