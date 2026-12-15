@@ -7,7 +7,7 @@ export const SITE = {
   supportPhone: process.env.NEXT_PUBLIC_SUPPORT_PHONE ?? "+91 9271924497",
   grievanceOfficer: process.env.NEXT_PUBLIC_GRIEVANCE_OFFICER ?? "Viraj Gawari",
   jurisdiction: process.env.NEXT_PUBLIC_JURISDICTION ?? "Thane, Maharashtra, India",
-  lastUpdated: "9 December 2026",
+  lastUpdated: "15 December 2026",
 };
 
 export const SUPPORT_CONTACT_TEXT = SITE.supportEmail || "[support email — to be added]";
