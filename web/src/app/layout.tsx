@@ -14,9 +14,12 @@ const plusJakarta = localFont({
   display: "swap",
 });
 
-const fraunces = localFont({
-  src: "./fonts/fraunces.woff2",
-  weight: "500 700",
+// Libre Baskerville: the open-source cut closest to the logo's Baskerville wordmark.
+const baskerville = localFont({
+  src: [
+    { path: "./fonts/libre-baskerville.woff2", weight: "400 700", style: "normal" },
+    { path: "./fonts/libre-baskerville-italic.woff2", weight: "400", style: "italic" },
+  ],
   variable: "--font-display",
   display: "swap",
 });
@@ -39,7 +42,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
-      className={`${plusJakarta.variable} ${fraunces.variable} ${jetbrainsMono.variable}`}
+      className={`${plusJakarta.variable} ${baskerville.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen bg-[#F6F3EE] font-sans text-[#1F1C18] selection:bg-[#1B4332] selection:text-white">
         <SessionProvider>

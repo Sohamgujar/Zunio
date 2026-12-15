@@ -3,6 +3,7 @@ import { WHATSAPP_COMING_SOON } from "@/lib/features";
 import { SITE } from "@/lib/site";
 import SectionHeader from "./SectionHeader";
 import { Icon } from "./Icons";
+import Reveal from "./Reveal";
 
 const PILLARS = [
   {
@@ -40,18 +41,18 @@ export default function TrustSection() {
           description="Your customers are talking to your business. ZeroLeak is designed so that every reply is one you'd be happy to send yourself."
         />
         <div className="mt-12 grid gap-5 sm:grid-cols-2">
-          {PILLARS.map((p) => (
-            <div key={p.t} className="rounded-2xl border border-white/10 bg-white/[0.04] p-6">
+          {PILLARS.map((p, i) => (
+            <Reveal key={p.t} delay={(i % 2) * 0.1} className="rounded-2xl border border-white/10 bg-white/[0.04] p-6">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#95D5B2]/15 text-[#B7E4C7]">
                 {p.icon("h-5 w-5")}
               </span>
               <h3 className="mt-5 text-lg font-semibold">{p.t}</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-[#D8F3DC]/75">{p.d}</p>
-            </div>
+            </Reveal>
           ))}
         </div>
 
-        <div className="mt-5 grid gap-5 rounded-2xl border border-white/10 bg-white/[0.04] p-6 md:grid-cols-[1fr_auto] md:items-center">
+        <Reveal className="mt-5 grid gap-5 rounded-2xl border border-white/10 bg-white/[0.04] p-6 md:grid-cols-[1fr_auto] md:items-center">
           <div className="flex items-start gap-4">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#95D5B2]/15 text-[#B7E4C7]">
               {Icon.building("h-5 w-5")}
@@ -83,7 +84,7 @@ export default function TrustSection() {
               </Link>
             ))}
           </nav>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

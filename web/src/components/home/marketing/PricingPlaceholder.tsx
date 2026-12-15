@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SITE } from "@/lib/site";
 import SectionHeader from "./SectionHeader";
 import { Icon } from "./Icons";
+import Reveal from "./Reveal";
 
 const INCLUDED = [
   "Answers from your own rate card and FAQs",
@@ -23,7 +24,7 @@ export default function PricingPlaceholder({ showHeader = true }: { showHeader?:
           description="Plans are priced by how many AI replies your business needs. Every plan starts with a 7-day trial."
         />
       ) : null}
-      <div className={`card-elevated grid overflow-hidden rounded-2xl lg:grid-cols-[1.2fr_1fr] ${showHeader ? "mt-12" : ""}`}>
+      <Reveal className={`card-elevated grid overflow-hidden rounded-2xl lg:grid-cols-[1.2fr_1fr] ${showHeader ? "mt-12" : ""}`}>
         <div className="p-7 sm:p-9">
           <span className="inline-flex items-center gap-2 rounded-full bg-[#FBF1EC] px-3 py-1 text-xs font-semibold text-[#A84A28]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#C25934]" />
@@ -63,7 +64,7 @@ export default function PricingPlaceholder({ showHeader = true }: { showHeader?:
             ))}
           </ul>
         </div>
-      </div>
+      </Reveal>
     </div>
   );
 }

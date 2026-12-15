@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { SITE } from "@/lib/site";
 import { Icon } from "./Icons";
+import Reveal from "./Reveal";
 
 export default function FinalCta() {
   return (
     <section id="final-cta" className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-24">
-      <div className="relative overflow-hidden rounded-3xl bg-[#1B4332] px-7 py-12 text-white sm:px-12 sm:py-16">
+      <Reveal className="relative overflow-hidden rounded-3xl bg-[#1B4332] px-7 py-12 text-white sm:px-12 sm:py-16">
         <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#40916C]/30 blur-3xl" />
         <div className="relative grid gap-8 md:grid-cols-[1.4fr_1fr] md:items-center">
           <div>
@@ -32,7 +33,7 @@ export default function FinalCta() {
             </a>
           </div>
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }
