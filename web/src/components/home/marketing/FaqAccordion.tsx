@@ -5,6 +5,7 @@ import { useState } from "react";
 import { WHATSAPP_COMING_SOON } from "@/lib/features";
 import { SITE } from "@/lib/site";
 import SectionHeader from "./SectionHeader";
+import Reveal from "./Reveal";
 
 const FAQS = [
   {
@@ -60,7 +61,7 @@ export default function FaqAccordion() {
             }
           />
         </div>
-        <div className="divide-y divide-[#E6DFD5] rounded-2xl border border-[#E6DFD5] bg-white">
+        <Reveal delay={0.1} className="divide-y divide-[#E6DFD5] rounded-2xl border border-[#E6DFD5] bg-white">
           {FAQS.map((f, i) => {
             const isOpen = open === i;
             return (
@@ -103,7 +104,7 @@ export default function FaqAccordion() {
               </div>
             );
           })}
-        </div>
+        </Reveal>
       </div>
     </section>
   );

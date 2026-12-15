@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 
-import { BrandMark } from "@/components/brand/BrandMark";
+import { BrandLogo } from "@/components/brand/BrandMark";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/useSession";
 
@@ -87,15 +87,8 @@ function TopNavBar({ pathname }: { pathname: string }) {
       ) : null}
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
         {/* Left: Brand */}
-        <Link href="/" className="group inline-flex min-h-11 shrink-0 items-center gap-2.5">
-          <span className="transition-transform duration-150 group-hover:scale-[1.03]">
-            <BrandMark />
-          </span>
-          <div className="leading-tight">
-            <span className="font-display block text-[17px] font-semibold tracking-tight text-[#1F1C18]">
-              ZeroLeak
-            </span>
-          </div>
+        <Link href="/" aria-label="ZeroLeak home" className="group inline-flex min-h-11 shrink-0 items-center">
+          <BrandLogo height={30} />
         </Link>
 
         {/* Center: Floating Pill Navigation */}

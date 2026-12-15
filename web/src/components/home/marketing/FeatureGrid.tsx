@@ -1,6 +1,7 @@
 import { GCAL_COMING_SOON, WHATSAPP_COMING_SOON } from "@/lib/features";
 import SectionHeader from "./SectionHeader";
 import { Icon } from "./Icons";
+import Reveal from "./Reveal";
 
 const FEATURES = [
   {
@@ -50,8 +51,8 @@ export default function FeatureGrid() {
           description="ZeroLeak handles the repetitive questions and bookings, and hands the rest to you."
         />
         <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-[#E6DFD5] bg-[#E6DFD5] sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((f) => (
-            <div key={f.t} className="bg-white p-6 sm:p-7">
+          {FEATURES.map((f, i) => (
+            <Reveal key={f.t} delay={(i % 3) * 0.08} y={0} className="bg-white p-6 sm:p-7">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EEF6F0] text-[#1B4332]">
                 {f.icon("h-5 w-5")}
               </span>
@@ -62,7 +63,7 @@ export default function FeatureGrid() {
                 ) : null}
               </h3>
               <p className="mt-2 text-[15px] leading-relaxed text-[#6B645C]">{f.d}</p>
-            </div>
+            </Reveal>
           ))}
         </div>
       </div>

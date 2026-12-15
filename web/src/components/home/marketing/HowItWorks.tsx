@@ -1,5 +1,6 @@
 import SectionHeader from "./SectionHeader";
 import { Icon } from "./Icons";
+import Reveal from "./Reveal";
 
 const STEPS = [
   {
@@ -29,7 +30,7 @@ export default function HowItWorks() {
       />
       <ol className="mt-12 grid gap-5 md:grid-cols-3">
         {STEPS.map((s, i) => (
-          <li key={s.t} className="card-elevated relative rounded-2xl p-6">
+          <Reveal as="li" key={s.t} delay={i * 0.1} className="card-elevated relative rounded-2xl p-6">
             <div className="flex items-center justify-between">
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EEF6F0] text-[#1B4332]">
                 {s.icon("h-5 w-5")}
@@ -38,7 +39,7 @@ export default function HowItWorks() {
             </div>
             <h3 className="mt-5 text-lg font-semibold text-[#1F1C18]">{s.t}</h3>
             <p className="mt-2 text-[15px] leading-relaxed text-[#6B645C]">{s.d}</p>
-          </li>
+          </Reveal>
         ))}
       </ol>
     </section>

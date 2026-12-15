@@ -1,3 +1,5 @@
+import Reveal from "./Reveal";
+
 const BUSINESSES = ["Clinics", "Dental practices", "Salons", "Spas", "Coaching classes", "Studios", "Consultants"];
 
 export default function Audience() {
@@ -7,13 +9,15 @@ export default function Audience() {
         <p className="shrink-0 text-xs font-semibold uppercase tracking-[0.14em] text-[#7D756B]">
           Built for appointment businesses
         </p>
-        <ul className="flex flex-wrap gap-2">
+        <Reveal y={12}>
+          <ul className="flex flex-wrap gap-2">
           {BUSINESSES.map((b) => (
             <li key={b} className="rounded-full border border-[#E6DFD5] bg-white px-3.5 py-1.5 text-sm font-medium text-[#3D3832]">
               {b}
             </li>
           ))}
-        </ul>
+          </ul>
+        </Reveal>
       </div>
     </section>
   );

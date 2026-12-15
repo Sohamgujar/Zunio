@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandMark } from "@/components/brand/BrandMark";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -18,14 +19,7 @@ function parseOriginLabel(rawUri: string): string | null {
 function ZeroLeakMark() {
   return (
     <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#1B4332] text-white shadow-xs">
-      <svg className="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8">
-        <path
-          d="M10 2.5C6.5 2.5 3.5 5.5 3.5 9c0 4.5 6.5 8.5 6.5 8.5s6.5-4 6.5-8.5c0-3.5-3-6.5-6.5-6.5z"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="10" cy="9" r="2.2" fill="currentColor" stroke="none" />
-      </svg>
+      <BrandMark tone="reverse" className="h-6 w-6" />
     </span>
   );
 }

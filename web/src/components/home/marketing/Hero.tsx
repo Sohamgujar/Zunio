@@ -1,7 +1,8 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
+import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 import Link from "next/link";
+import { useRef } from "react";
 import { WHATSAPP_COMING_SOON } from "@/lib/features";
 import BookingCard from "./BookingCard";
 import { Icon } from "./Icons";
@@ -10,6 +11,35 @@ const ASSURANCES = ["Set up in minutes", "Only quotes your own prices", "Cancel 
 
 export default function Hero() {
   const reduce = useReducedMotion();
+  const ref = useRef<HTMLElement>(null);
+
+  // Green spotlight that follows the pointer, plus soft blobs that drift against it.
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+  const px = useMotionValue(-400);
+  const py = useMotionValue(-400);
+  const smx = useSpring(mx, { stiffness: 90, damping: 18 });
+  const smy = useSpring(my, { stiffness: 90, damping: 18 });
+  const blobX = useTransform(smx, [-0.5, 0.5], [-40, 40]);
+  const blobY = useTransform(smy, [-0.5, 0.5], [-30, 30]);
+  const blobXr = useTransform(blobX, (v) => -v);
+  const blobYr = useTransform(blobY, (v) => -v);
+  const spot = useMotionTemplate`radial-gradient(420px circle at ${px}px ${py}px, rgba(116,198,157,0.30), transparent 70%)`;
+
+  const onMove = (e: React.PointerEvent) => {
+    if (reduce || e.pointerType === "touch" || !ref.current) return;
+    const r = ref.current.getBoundingClientRect();
+    px.set(e.clientX - r.left);
+    py.set(e.clientY - r.top);
+    mx.set((e.clientX - r.left) / r.width - 0.5);
+    my.set((e.clientY - r.top) / r.height - 0.5);
+  };
+  const onLeave = () => {
+    mx.set(0);
+    my.set(0);
+    px.set(-400);
+    py.set(-400);
+  };
   const rise = (delay = 0) =>
     ({
       initial: reduce ? false : { opacity: 0, y: 14 },
@@ -18,12 +48,24 @@ export default function Hero() {
     }) as const;
 
   return (
-    <section className="relative overflow-hidden border-b border-[#E6DFD5]">
+    <section
+      ref={ref}
+      onPointerMove={onMove}
+      onPointerLeave={onLeave}
+      className="relative overflow-hidden border-b border-[#E6DFD5]"
+    >
       {/* Quiet background: a soft grid fading out, no moving parts. */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-60 [background-image:linear-gradient(#E6DFD5_1px,transparent_1px),linear-gradient(90deg,#E6DFD5_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(ellipse_at_top,black_20%,transparent_70%)]"
       />
+      <motion.div aria-hidden="true" data-hero-spot className="pointer-events-none absolute inset-0" style={{ background: spot }} />
+      <motion.div aria-hidden="true" style={{ x: blobX, y: blobY }} className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 sm:h-[30rem] sm:w-[30rem]">
+        <div className="blob-drift h-full w-full rounded-full bg-[#74C69D]/30 blur-3xl" />
+      </motion.div>
+      <motion.div aria-hidden="true" style={{ x: blobXr, y: blobYr }} className="pointer-events-none absolute -right-20 bottom-0 h-60 w-60 sm:h-[26rem] sm:w-[26rem]">
+        <div className="blob-drift-b h-full w-full rounded-full bg-[#40916C]/15 blur-3xl" />
+      </motion.div>
       <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-5 pb-16 pt-12 sm:px-8 sm:pb-24 sm:pt-20 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
         <div>
           <motion.p
