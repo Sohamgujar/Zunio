@@ -1,16 +1,37 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DraftNotice, TrustPage, TrustSection } from "@/components/TrustPage";
-import { SITE, SITE_IS_DRAFT, SUPPORT_CONTACT_TEXT } from "@/lib/site";
+import { ContactCard, DraftNotice, TrustPage, TrustSection } from "@/components/TrustPage";
+import { SITE, SITE_IS_DRAFT } from "@/lib/site";
 
 export const metadata: Metadata = { title: `Terms of Service · ${SITE.productName}` };
 
 const isDraft = SITE_IS_DRAFT;
 
+const SECTIONS = [
+  "The service",
+  "Your responsibilities",
+  "WhatsApp and Meta policies",
+  "AI replies",
+  "Plans and billing",
+  "Availability and liability",
+  "Ending your account",
+  "Governing law & contact",
+];
+
+const META_POLICIES = [
+  { href: "https://business.whatsapp.com/policy", label: "WhatsApp Business Messaging Policy and Commerce Policy" },
+  { href: "https://www.whatsapp.com/legal/business-terms", label: "WhatsApp Business Terms of Service" },
+  { href: "https://developers.facebook.com/terms", label: "Meta Platform Terms" },
+];
+
+const linkCls = "font-medium text-[#1B4332] underline underline-offset-4";
+
 export default function TermsPage() {
   return (
     <TrustPage
       title="Terms of Service"
+      current="/terms"
+      toc={SECTIONS}
       intro={
         <>
           <p>
@@ -34,12 +55,40 @@ export default function TermsPage() {
       </TrustSection>
 
       <TrustSection heading="Your responsibilities">
-        <ul className="list-disc space-y-1 pl-5">
+        <ul className="list-disc space-y-1.5 pl-5">
           <li>Keep your price list, services and working hours accurate and up to date.</li>
           <li>Have a lawful basis to message your customers, including on WhatsApp.</li>
-          <li>Follow Meta&apos;s WhatsApp Business policies if you connect WhatsApp.</li>
           <li>Keep your login details safe; you are responsible for activity on your account.</li>
         </ul>
+      </TrustSection>
+
+      <TrustSection heading="WhatsApp and Meta policies">
+        <p>
+          If you connect a WhatsApp Business number, your use of WhatsApp through {SITE.productName}{" "}
+          is also governed by Meta&apos;s terms and policies, and you agree to follow them:
+        </p>
+        <ul className="list-disc space-y-1.5 pl-5">
+          {META_POLICIES.map((p) => (
+            <li key={p.href}>
+              <a href={p.href} target="_blank" rel="noopener noreferrer" className={linkCls}>
+                {p.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p>In particular, you must:</p>
+        <ul className="list-disc space-y-1.5 pl-5">
+          <li>
+            Get a customer&apos;s opt-in before you message them first on WhatsApp, and honour
+            requests to stop.
+          </li>
+          <li>Only send message templates that Meta has approved, for the purpose they were approved for.</li>
+          <li>Not use WhatsApp to offer goods or services that Meta&apos;s Commerce Policy prohibits.</li>
+        </ul>
+        <p>
+          Meta may limit or suspend a WhatsApp number that breaks its policies, and we may suspend
+          the WhatsApp connection of an account that does.
+        </p>
       </TrustSection>
 
       <TrustSection heading="AI replies">
@@ -53,8 +102,11 @@ export default function TermsPage() {
 
       <TrustSection heading="Plans and billing">
         <p>
-          Prices are listed on the <Link href="/pricing" className="underline">pricing page</Link>.
-          Subscriptions renew monthly until cancelled. You can cancel at any time before your next
+          Plans are described on the{" "}
+          <Link href="/pricing" className={linkCls}>
+            pricing page
+          </Link>
+          . Subscriptions renew monthly until cancelled. You can cancel at any time before your next
           billing date; access continues until the end of the current paid period, and
           partial-period refunds are not provided unless required by law.
         </p>
@@ -73,7 +125,11 @@ export default function TermsPage() {
       <TrustSection heading="Ending your account">
         <p>
           You can stop using the service at any time. We may suspend accounts that break these
-          terms or the law.
+          terms or the law. To have your data deleted, see our{" "}
+          <Link href="/data-deletion" className={linkCls}>
+            data deletion page
+          </Link>
+          .
         </p>
       </TrustSection>
 
@@ -82,23 +138,7 @@ export default function TermsPage() {
           These terms are governed by the laws of India; courts in {SITE.jurisdiction} have
           jurisdiction.
         </p>
-        <p className="mt-2">
-          Operated by: {SITE.legalName}
-          <br />
-          Email:{" "}
-          {SITE.supportEmail ? (
-            <a href={`mailto:${SITE.supportEmail}`} className="underline">
-              {SITE.supportEmail}
-            </a>
-          ) : (
-            SUPPORT_CONTACT_TEXT
-          )}
-          <br />
-          Phone:{" "}
-          <a href={`tel:${SITE.supportPhone.replace(/\s+/g, "")}`} className="underline">
-            {SITE.supportPhone}
-          </a>
-        </p>
+        <ContactCard />
       </TrustSection>
     </TrustPage>
   );
