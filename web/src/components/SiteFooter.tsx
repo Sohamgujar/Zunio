@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BrandMark } from "@/components/brand/BrandMark";
+import { BrandLogo } from "@/components/brand/BrandMark";
 import { SITE } from "@/lib/site";
 
 const COLUMNS = [
@@ -50,9 +50,8 @@ export function SiteFooter() {
       <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8">
         <div className="grid gap-10 lg:grid-cols-[1.4fr_2fr]">
           <div>
-            <Link href="/" className="inline-flex items-center gap-2.5">
-              <BrandMark />
-              <span className="font-display text-lg font-semibold tracking-tight text-[#1F1C18]">{SITE.productName}</span>
+            <Link href="/" aria-label="ZeroLeak home" className="inline-flex items-center">
+              <BrandLogo height={32} />
             </Link>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#6B645C]">
               The AI front desk for local businesses: instant answers from your own rate card, and bookings around
