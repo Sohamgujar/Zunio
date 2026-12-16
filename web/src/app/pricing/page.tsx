@@ -5,7 +5,7 @@ import { TrustPage } from "@/components/TrustPage";
 import { PRICING_PUBLISHED } from "@/lib/features";
 import { SITE } from "@/lib/site";
 
-export const metadata: Metadata = { title: `Pricing · ${SITE.productName}` };
+export const metadata: Metadata = { title: "Pricing" };
 
 export default function PricingPage() {
   return (

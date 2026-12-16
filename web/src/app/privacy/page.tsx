@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ContactCard, DraftNotice, TrustPage, TrustSection } from "@/components/TrustPage";
 import { SITE, SITE_IS_DRAFT } from "@/lib/site";
 
-export const metadata: Metadata = { title: `Privacy Policy · ${SITE.productName}` };
+export const metadata: Metadata = { title: "Privacy Policy" };
 
 const isDraft = SITE_IS_DRAFT;
 

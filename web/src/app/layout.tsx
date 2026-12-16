@@ -32,7 +32,10 @@ const jetbrainsMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "ZeroLeak — AI Front Desk & Booking",
+  title: {
+    default: "ZeroLeak by Thirdbots",
+    template: "%s · ZeroLeak by Thirdbots",
+  },
   description:
     "Instant verified rate-card answers and 24/7 appointment booking for local clinics, salons, spas, and consultants.",
   manifest: "/manifest.json",

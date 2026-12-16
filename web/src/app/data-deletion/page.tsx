@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ContactCard, TrustPage, TrustSection } from "@/components/TrustPage";
 import { SITE } from "@/lib/site";
 
-export const metadata: Metadata = { title: `User Data Deletion · ${SITE.productName}` };
+export const metadata: Metadata = { title: "User Data Deletion" };
 
 const SECTIONS = ["How to request deletion", "What is deleted", "Processing time & confirmation", "Contact"];
 
