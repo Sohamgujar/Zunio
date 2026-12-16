@@ -162,7 +162,7 @@ class Tenant(Base):
 
     # Unified Clinic Booking: Token Queue & Approval Settings
     booking_mode: Mapped[str] = mapped_column(
-        Text, nullable=False, default="time_slots", server_default="time_slots"
+        Text, nullable=False, default="token_queue", server_default="token_queue"
     )
     require_booking_approval: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"

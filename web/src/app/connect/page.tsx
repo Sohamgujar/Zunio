@@ -3,8 +3,10 @@
 import { BrandMark } from "@/components/brand/BrandMark";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useState } from "react";
-import { api, ApiError, type Tenant } from "@/lib/api";
+import { Suspense, useMemo, useState } from "react";
+import { api, ApiError } from "@/lib/api";
+
+import { useSession } from "@/lib/useSession";
 
 function parseOriginLabel(rawUri: string): string | null {
   try {
@@ -36,30 +38,10 @@ function ConnectContent() {
   const paramsValid =
     Boolean(origin) && codeChallenge.length >= 43 && method === "S256";
 
-  const [tenant, setTenant] = useState<Tenant | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { tenant, loading, error: sessionError, refresh } = useSession({ required: false });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    api
-      .me()
-      .then((res) => {
-        if (!active) return;
-        setTenant(res);
-      })
-      .catch(() => {
-        if (!active) return;
-        setTenant(null);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const currentUrl =
     typeof window !== "undefined"
@@ -123,6 +105,11 @@ function ConnectContent() {
         ) : loading ? (
           <div role="status" className="mt-6 rounded-2xl border border-[#EFE9E0] bg-[#FAF8F5] p-6 text-center text-xs text-[#6B645C]">
             Checking your ZeroLeak business session…
+          </div>
+        ) : sessionError ? (
+          <div role="alert" className="mt-6 rounded-2xl bg-[#FDF2EE] p-4 text-sm text-[#9A3412]">
+            Could not verify your business session.{" "}
+            <button type="button" onClick={() => void refresh()} className="font-semibold underline">Try again</button>
           </div>
         ) : !tenant ? (
           <div className="mt-6 space-y-4">

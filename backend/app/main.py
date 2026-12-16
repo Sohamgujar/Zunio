@@ -9,7 +9,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
-from starlette.datastructures import MutableHeaders
+from starlette.datastructures import Headers, MutableHeaders
+from starlette.requests import Request
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.api.admin import internal_router as internal_admin_router
@@ -31,6 +32,7 @@ from app.api.queue import desk_router, public_queue_router
 from app.api.staff import router as staff_router
 from app.api.webhooks_billing import router as billing_router
 from app.api.webhooks_whatsapp import router as whatsapp_webhook_router
+from app.core.auth import ADMIN_RETURN_COOKIE_NAME, SESSION_COOKIE_NAME
 from app.core.config import Settings, get_settings
 from app.core.db import dispose_engine, get_engine
 
@@ -68,8 +70,9 @@ def _max_body_bytes_for_path(path: str) -> int:
 class SecurityAndBodyLimitMiddleware:
     """Pure ASGI middleware enforcing per-path request body limits and security headers."""
 
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, allowed_origins: list[str]) -> None:
         self.app = app
+        self.allowed_origins = frozenset(allowed_origins)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -79,12 +82,33 @@ class SecurityAndBodyLimitMiddleware:
         async def send_with_headers(message: Message) -> None:
             if message["type"] == "http.response.start":
                 headers = MutableHeaders(scope=message)
+                if scope.get("path", "").startswith("/api/"):
+                    headers["Cache-Control"] = "no-store"
                 headers.setdefault("X-Content-Type-Options", "nosniff")
                 headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
                 headers.setdefault("X-Frame-Options", "DENY")
             await send(message)
 
-        max_bytes = _max_body_bytes_for_path(scope.get("path", ""))
+        path = scope.get("path", "")
+        if scope["method"] in {"POST", "PUT", "PATCH", "DELETE"}:
+            headers = Headers(scope=scope)
+            origin = headers.get("origin")
+            if (
+                origin
+                and origin not in self.allowed_origins
+                and headers.get("sec-fetch-site") != "same-origin"
+            ):
+                cookies = Request(scope).cookies
+                if (
+                    path.startswith("/api/auth/")
+                    or SESSION_COOKIE_NAME in cookies
+                    or ADMIN_RETURN_COOKIE_NAME in cookies
+                ):
+                    resp = JSONResponse(status_code=403, content={"detail": "Untrusted request origin."})
+                    await resp(scope, receive, send_with_headers)
+                    return
+
+        max_bytes = _max_body_bytes_for_path(path)
         for name, val in scope.get("headers", []):
             if name == b"content-length":
                 try:
@@ -228,7 +252,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     if not is_prod:
         origin_candidates.add("http://localhost:3000")
     allowed_origins = [o for o in origin_candidates if o]
-    app.add_middleware(SecurityAndBodyLimitMiddleware)
+    app.add_middleware(SecurityAndBodyLimitMiddleware, allowed_origins=allowed_origins)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins,

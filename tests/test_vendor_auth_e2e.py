@@ -114,6 +114,9 @@ def install_api_mocks(page, state: dict) -> None:
             else:
                 _json(route, {"detail": "Invalid email or password"}, status=401)
         elif url.endswith("/api/auth/logout") and method == "POST":
+            if state.pop("fail_logout", False):
+                route.abort()
+                return
             state["logged_in"] = False
             state["logouts"] += 1
             _json(route, {"status": "logged_out"})
@@ -173,7 +176,9 @@ def main() -> int:
 
             def _on_console(msg) -> None:
                 # Expected 401s from the anonymous checks are logged by Chromium as resource errors.
-                if msg.type == "error" and "401" not in msg.text:
+                if msg.type == "error" and "401" not in msg.text and not (
+                    msg.location.get("url", "").endswith("/api/auth/logout") and "net::ERR_FAILED" in msg.text
+                ):
                     console_errors.append(msg.text)
 
             page.on("console", _on_console)
@@ -188,15 +193,15 @@ def main() -> int:
             print("[1/3] Anonymous /dashboard redirects to /login")
 
             # 2. Wrong password, then correct login -> back to /dashboard
-            page.get_by_label("Owner email").fill(EMAIL)
-            page.get_by_label("Password").fill("wrong-password")
+            page.get_by_label("Owner or admin email").fill(EMAIL)
+            page.get_by_label("Password", exact=True).fill("wrong-password")
             page.get_by_role("button", name="Log in").click()
             page.get_by_role("alert").filter(has_text="Wrong email or password").wait_for(
                 timeout=5000
             )
             assert not state["logged_in"]
 
-            page.get_by_label("Password").fill(PASSWORD)
+            page.get_by_label("Password", exact=True).fill(PASSWORD)
             page.get_by_role("button", name="Log in").click()
             page.wait_for_url(f"{WEB_URL}/dashboard", timeout=10000)
             page.locator('[data-testid="session-business"]').filter(
@@ -206,7 +211,11 @@ def main() -> int:
             print("[2/3] Login lands on /dashboard with the business name in the nav")
 
             # 3. Log out -> /login; /dashboard redirects again
+            state["fail_logout"] = True
             page.get_by_role("button", name="Log out").click()
+            page.get_by_role("alert").filter(has_text="Sign-out failed").wait_for()
+            assert state["logged_in"] and page.url.endswith("/dashboard")
+            page.get_by_role("button", name="Retry sign-out").click()
             page.wait_for_url("**/login", timeout=10000)
             assert state["logouts"] == 1 and not state["logged_in"]
             page.goto(f"{WEB_URL}/dashboard")

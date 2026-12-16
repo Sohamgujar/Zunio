@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 import { api, ApiError, type Tenant } from "@/lib/api";
 
@@ -27,6 +27,7 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 
 function isPublicNoSessionProbePath(pathname: string): boolean {
   return (
+    pathname.startsWith("/q/") ||
     pathname.startsWith("/b/") ||
     pathname.startsWith("/embed/") ||
     pathname === "/admin" ||
@@ -41,7 +42,7 @@ function isPublicNoSessionProbePath(pathname: string): boolean {
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
+  const [logoutFailed, setLogoutFailed] = useState(false);
   const [tenant, setTenant] = useState<Tenant | null>(null);
   const [loading, setLoading] = useState<boolean>(() => !isPublicNoSessionProbePath(pathname));
   const [initialized, setInitialized] = useState<boolean>(false);
@@ -93,20 +94,27 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [initialized, pathname, refresh]);
 
   const logout = useCallback(async () => {
+    setLogoutFailed(false);
     try {
       await api.logout();
-    } finally {
-      setTenant(null);
-      setError(null);
-      setInitialized(true);
-      router.replace("/login");
+      window.location.replace(pathname.startsWith("/admin") ? "/admin/login" :
+        pathname === "/desk" || (pathname === "/login" && new URLSearchParams(window.location.search).get("next") === "/desk")
+          ? "/login?next=/desk" : "/login");
+    } catch {
+      setLogoutFailed(true);
     }
-  }, [router]);
+  }, [pathname]);
 
   return (
     <SessionContext.Provider
       value={{ tenant, loading, initialized, error, refresh, setTenant, logout }}
     >
+      {logoutFailed && (
+        <div role="alert" className="border-b border-[#F2C6B8] bg-[#FDF2EE] px-4 py-3 text-center text-sm text-[#9A3412]">
+          Sign-out failed. Check your connection and try again.{" "}
+          <button type="button" className="font-semibold underline" onClick={() => void logout()}>Retry sign-out</button>
+        </div>
+      )}
       {children}
     </SessionContext.Provider>
   );

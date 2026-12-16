@@ -111,6 +111,10 @@ export function ContactCard() {
     <dl className="grid gap-x-6 gap-y-3 rounded-2xl border border-[#E6DFD5] bg-white p-5 sm:grid-cols-[auto_1fr]">
       <dt className="text-sm text-[#7D756B]">Legal entity</dt>
       <dd className="font-medium text-[#1F1C18]">{SITE.legalName}</dd>
+      <dt className="text-sm text-[#7D756B]">Udyam registration number</dt>
+      <dd className="font-medium text-[#1F1C18]">{SITE.udyamNumber}</dd>
+      <dt className="text-sm text-[#7D756B]">Registered address</dt>
+      <dd className="font-medium text-[#1F1C18]">{SITE.address}</dd>
       <dt className="text-sm text-[#7D756B]">Email</dt>
       <dd>
         <a href={`mailto:${SITE.supportEmail}`} className="font-medium text-[#1B4332] underline underline-offset-4">

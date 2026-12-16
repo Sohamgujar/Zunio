@@ -289,6 +289,7 @@ def main() -> int:
 
             # 1. Dashboard ROI Strip + Verified Price Proof
             page.goto(f"{WEB_URL}/dashboard", wait_until="networkidle")
+            page.get_by_role("button", name="Show AI Guardrail Details").click()
             page.wait_for_selector('[data-testid="roi-strip"]', timeout=10000)
             after_hours = page.locator('[data-testid="roi-after-hours-count"]').inner_text()
             guardrails = page.locator('[data-testid="roi-guardrails-count"]').inner_text()
@@ -324,7 +325,7 @@ def main() -> int:
             pub_drawer = page.locator('[data-testid="verified-price-proof-drawer"]').first
             pub_drawer.wait_for(state="visible", timeout=5000)
             assert "Dental Rate Card 2026.pdf" in pub_drawer.inner_text()
-            assert "grounded rate-card proof" in pub_drawer.inner_text().lower()
+            assert "Rs. 1,500" in pub_drawer.inner_text()
             print("[3/3] /b/smilecare-dental Verified Rate-Card Proof verified")
 
             browser.close()

@@ -1,0 +1,4 @@
+model_auto_compact_token_limit = 120000
+
+[tui]
+status_line = ["thread-name", "model", "context-used", "five-hour-limit", "weekly-limit"]

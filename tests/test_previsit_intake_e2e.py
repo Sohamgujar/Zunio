@@ -98,6 +98,9 @@ def main() -> int:
             browser = p.chromium.launch(headless=True)
             context = browser.new_context(viewport={"width": 1280, "height": 900})
             page = context.new_page()
+            page.route("https://tile.openstreetmap.org/**", lambda r: r.fulfill(
+                content_type="image/svg+xml", body='<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>'
+            ))
             page.on(
                 "console",
                 lambda msg: console_errors.append(msg.text) if msg.type == "error" else None,
@@ -152,7 +155,7 @@ def main() -> int:
             page.route("**/api/**", _handler)
 
             page.goto(f"{WEB_URL}/onboarding", wait_until="networkidle")
-            page.get_by_text("Pre-Visit Safety & Intake Questions").wait_for(timeout=8000)
+            page.get_by_text("Pre-visit safety & intake questions (optional)", exact=True).click(timeout=8000)
 
             # 1. Click preset button
             page.get_by_role("button", name="+ Salon: Any allergies or recent dye?").click()

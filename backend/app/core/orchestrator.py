@@ -608,7 +608,6 @@ async def _process_inbound_message_impl(
     active_appointment_summary: ActiveAppointmentSummary | None = None
     proposed_slots = _parse_proposed_slots(lead.proposed_slots)
     cal_svc = gcal_service or GoogleCalendarService()
-    is_token_queue = getattr(tenant, "booking_mode", "time_slots") == "token_queue"
     if router_out.target_agent == "3_booking" and booking:
         appt_stmt = (
             select(Appointment)
@@ -637,20 +636,19 @@ async def _process_inbound_message_impl(
                 status=active_appt.status.value,
                 display_time=display_time,
             )
-        if is_token_queue:
-            queue_summary = await summarize_queue_for_ai(db, tenant)
-            queue_chunk = RetrievedChunk(
-                chunk_id=uuid.uuid5(tenant.id, "live:queue"),
-                source_label="live:queue",
-                content=queue_summary,
-                similarity=1.0,
-                kind="profile",
-            )
-            retrieved_chunks = [*retrieved_chunks, queue_chunk]
-            grounding_chunks = [
-                *grounding_chunks,
-                GroundingChunk(chunk_id=queue_chunk.chunk_id, content=queue_summary),
-            ]
+        queue_summary = await summarize_queue_for_ai(db, tenant)
+        queue_chunk = RetrievedChunk(
+            chunk_id=uuid.uuid5(tenant.id, "live:queue"),
+            source_label="live:queue",
+            content=queue_summary,
+            similarity=1.0,
+            kind="profile",
+        )
+        retrieved_chunks = [*retrieved_chunks, queue_chunk]
+        grounding_chunks = [
+            *grounding_chunks,
+            GroundingChunk(chunk_id=queue_chunk.chunk_id, content=queue_summary),
+        ]
         duration = resolve_service_duration(
             tenant, router_out.extracted_service or lead.interested_service
         )
@@ -978,71 +976,70 @@ async def _process_inbound_message_impl(
                                 quoted_price=booking_out.quoted_price,
                                 notes=booking_notes,
                             )
-                        if is_token_queue or getattr(tenant, "require_booking_approval", False):
-                            active_sess = resolve_active_session(tenant)
-                            contact_phone = effective_contact_phone(lead) or lead.customer_phone
-                            booked_mins = (
-                                slot_duration_minutes(
-                                    booking_out.selected_slot.start_iso,
-                                    booking_out.selected_slot.end_iso,
-                                )
-                                or resolve_service_duration(tenant, svc_name)
-                            )
-                            parsed_dt = format_iso_date_time(
+                        active_sess = resolve_active_session(tenant)
+                        contact_phone = effective_contact_phone(lead) or lead.customer_phone
+                        booked_mins = (
+                            slot_duration_minutes(
                                 booking_out.selected_slot.start_iso,
-                                getattr(tenant, "timezone", None) or "Asia/Kolkata",
+                                booking_out.selected_slot.end_iso,
                             )
-                            if parsed_dt is not None:
-                                date_str, time_str = parsed_dt
-                                token_notes = (
-                                    f"Service: {svc_name}\nDate : {date_str}\n"
-                                    f"Time : {time_str}\nDuration : {booked_mins} min"
-                                )
-                            else:
-                                token_notes = (
-                                    f"{svc_name} · {booking_out.selected_slot.start_iso} ({booked_mins} min)"
-                                )
-                            if intake_notes_clean:
-                                token_notes = f"{token_notes}\n{intake_notes_clean}"
-                            token_source = (
-                                "web" if lead.customer_phone.startswith("web_") else "whatsapp"
+                            or resolve_service_duration(tenant, svc_name)
+                        )
+                        parsed_dt = format_iso_date_time(
+                            booking_out.selected_slot.start_iso,
+                            getattr(tenant, "timezone", None) or "Asia/Kolkata",
+                        )
+                        if parsed_dt is not None:
+                            date_str, time_str = parsed_dt
+                            token_notes = (
+                                f"Service: {svc_name}\nDate : {date_str}\n"
+                                f"Time : {time_str}\nDuration : {booked_mins} min"
                             )
-                            created_token = await request_token(
-                                db,
+                        else:
+                            token_notes = (
+                                f"{svc_name} · {booking_out.selected_slot.start_iso} ({booked_mins} min)"
+                            )
+                        if intake_notes_clean:
+                            token_notes = f"{token_notes}\n{intake_notes_clean}"
+                        token_source = (
+                            "web" if lead.customer_phone.startswith("web_") else "whatsapp"
+                        )
+                        created_token = await request_token(
+                            db,
+                            tenant,
+                            customer_name=lead.customer_name or "Customer",
+                            customer_phone=contact_phone,
+                            session_key=active_sess["key"],
+                            source=token_source,
+                            lead_id=lead.id,
+                            notes=token_notes,
+                            duration_minutes=booked_mins,
+                        )
+                        tracker_url = (
+                            _tracker_link(
                                 tenant,
-                                customer_name=lead.customer_name or "Customer",
-                                customer_phone=contact_phone,
+                                settings.web_base_url,
                                 session_key=active_sess["key"],
+                                phone=contact_phone,
                                 source=token_source,
-                                lead_id=lead.id,
-                                notes=token_notes,
-                                duration_minutes=booked_mins,
                             )
-                            tracker_url = (
-                                _tracker_link(
-                                    tenant,
-                                    settings.web_base_url,
-                                    session_key=active_sess["key"],
-                                    phone=contact_phone,
-                                    source=token_source,
-                                )
-                                or None
+                            or None
+                        )
+                        created_token_card = ChatAttachment.model_validate(
+                            _build_token_card(
+                                tenant,
+                                created_token,
+                                session_label=active_sess["label"],
+                                link=tracker_url,
                             )
-                            created_token_card = ChatAttachment.model_validate(
-                                _build_token_card(
-                                    tenant,
-                                    created_token,
-                                    session_label=active_sess["label"],
-                                    link=tracker_url,
-                                )
-                            )
-                            draft_reply = _build_pending_approval_reply(
-                                router_out.detected_language,
-                                service_name=svc_name,
-                                business_name=tenant.business_name,
-                                date_str=date_str if parsed_dt else None,
-                                time_str=time_str if parsed_dt else None,
-                            )
+                        )
+                        draft_reply = _build_pending_approval_reply(
+                            router_out.detected_language,
+                            service_name=svc_name,
+                            business_name=tenant.business_name,
+                            date_str=date_str if parsed_dt else None,
+                            time_str=time_str if parsed_dt else None,
+                        )
                         lead.proposed_slots = []
                         _apply_safe_transition(lead, "BOOKED")
                 elif booking_out.action == "cancel_booking" and active_appt is not None:

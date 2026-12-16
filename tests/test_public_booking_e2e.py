@@ -17,7 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 WEB_DIR = REPO_ROOT / "web"
-PORT = 3014
+PORT = 3016
 WEB_URL = f"http://127.0.0.1:{PORT}"
 SLUG = "glow-salon"
 
@@ -162,7 +162,7 @@ def install_api_mocks(page, sent_payloads: list[dict]) -> None:
             _json(route, SESSION)
         elif url.endswith(f"/api/public/{SLUG}/history"):
             _json(route, HISTORY)
-        elif url.endswith(f"/api/public/{SLUG}/messages"):
+        elif url.endswith(f"/api/public/{SLUG}/book-token"):
             body = json.loads(req.post_data or "{}")
             sent_payloads.append(body)
             _json(route, _booked_response(body.get("customer_name") or ""))
@@ -221,20 +221,20 @@ def main() -> int:
             form = page.locator('[data-testid="contact-form"]')
             form.wait_for(state="visible", timeout=10000)
 
-            slot_btn = page.get_by_role("button", name="10:00", exact=False).first
-            expect(slot_btn).to_be_disabled()
-            print("[1/4] Contact form shown; slots disabled until contact is entered")
+            submit = page.get_by_role("button", name="Request Appointment & Token")
+            expect(submit).to_be_disabled()
+            print("[1/4] Contact form shown; submission disabled until contact is entered")
 
             page.locator('[data-testid="contact-name"]').fill("Asha")
             page.locator('[data-testid="contact-phone"]').fill("12345")
             expect(page.get_by_text("Enter a valid mobile number.")).to_be_visible()
-            expect(slot_btn).to_be_disabled()
-            print("[2/4] Invalid mobile shows inline error and keeps slots disabled")
+            expect(submit).to_be_disabled()
+            print("[2/4] Invalid mobile shows inline error and keeps submission disabled")
 
             page.locator('[data-testid="contact-phone"]').fill("98200 12345")
             expect(page.get_by_text("Enter a valid mobile number.")).to_have_count(0)
-            expect(slot_btn).to_be_enabled()
-            slot_btn.click()
+            expect(submit).to_be_enabled()
+            submit.click()
 
             card = page.locator('[data-testid="appointment-contact-phone"]')
             card.wait_for(state="visible", timeout=8000)

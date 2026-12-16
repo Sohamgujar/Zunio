@@ -888,6 +888,8 @@ export function PublicChatView({
                     <button
                       key={`${slot.start_iso}-${idx}`}
                       type="button"
+                      aria-pressed={selected}
+                      disabled={sending}
                       onClick={() => setSelectedSlotIdx(idx)}
                       className={`min-h-8 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                         selected
@@ -926,6 +928,7 @@ export function PublicChatView({
                   inputMode="tel"
                   maxLength={32}
                   aria-invalid={phoneTyped && !phoneValid}
+                  aria-describedby={phoneTyped && !phoneValid ? "booking-phone-error" : undefined}
                   className={`rounded-xl border bg-[#FCFBF9] px-3 py-2 text-[16px] text-[#1F1C18] focus:outline-none sm:text-xs ${
                     phoneTyped && !phoneValid
                       ? "border-[#FCA5A5] focus:border-[#B91C1C]"
@@ -934,7 +937,7 @@ export function PublicChatView({
                 />
               </div>
               {phoneTyped && !phoneValid && (
-                <p className="mt-1 text-[11px] text-[#B91C1C]">Enter a valid mobile number.</p>
+                <p id="booking-phone-error" className="mt-1 text-[11px] text-[#B91C1C]">Enter a valid mobile number.</p>
               )}
 
               <input

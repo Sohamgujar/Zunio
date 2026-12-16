@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import {
   api,
@@ -15,7 +14,6 @@ import { loginHref, useSession } from "@/lib/useSession";
 import { isReceptionApp } from "@/lib/mobileApp";
 
 export default function ReceptionistDeskPage() {
-  const router = useRouter();
   const { tenant, loading: sessionLoading, error: sessionError, refresh: refreshSession, logout } = useSession();
   const [inReceptionApp, setInReceptionApp] = useState(false);
 
@@ -49,11 +47,7 @@ export default function ReceptionistDeskPage() {
   }, []);
 
   useEffect(() => {
-    if (sessionLoading) return;
-    if (!tenant) {
-      router.replace(loginHref("/desk"));
-      return;
-    }
+    if (sessionLoading || !tenant) return;
     if (tenant.staff_role && tenant.staff_role !== "receptionist") {
       setLoading(false);
       return;
@@ -76,7 +70,7 @@ export default function ReceptionistDeskPage() {
     return () => {
       active = false;
     };
-  }, [sessionLoading, tenant, router]);
+  }, [sessionLoading, tenant]);
 
   const loadQueue = useCallback(
     async (opts?: { silent?: boolean }) => {
@@ -406,13 +400,10 @@ export default function ReceptionistDeskPage() {
                 {snap.queue_paused ? "Resume" : "Pause"}
               </button>
             )}
-            {inReceptionApp ? (
+            {inReceptionApp || tenant?.staff_role === "receptionist" ? (
               <button
                 type="button"
-                onClick={async () => {
-                  await logout();
-                  router.replace("/login?next=/desk");
-                }}
+                onClick={() => void logout()}
                 className="rounded-full border border-[#E2D9CE] bg-white px-3 py-1.5 text-xs font-medium text-[#575049] hover:bg-[#FAF8F5] hover:text-[#1F1C18]"
               >
                 Log out

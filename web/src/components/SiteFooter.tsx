@@ -58,6 +58,14 @@ export function SiteFooter() {
               the clock.
             </p>
             <dl className="mt-6 space-y-1.5 text-sm text-[#3D3832]">
+              <div>
+                <dt className="text-[#7D756B]">Registered office</dt>
+                <dd>{SITE.address}</dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="text-[#7D756B]">Udyam registration</dt>
+                <dd>{SITE.udyamNumber}</dd>
+              </div>
               <div className="flex gap-2">
                 <dt className="text-[#7D756B]">Email</dt>
                 <dd>
