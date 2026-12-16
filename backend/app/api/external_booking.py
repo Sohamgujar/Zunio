@@ -56,6 +56,7 @@ from app.services.notify import build_booking_email, email_configured, send_owne
 from app.services.queue import (
     compute_queue_est_wait,
     find_active_token_for_phone,
+    format_iso_date_time,
     get_queue_snapshot,
     request_token,
     resolve_active_session,
@@ -502,6 +503,34 @@ async def create_external_appointment(
         notes=(payload.notes or "").strip() or f"Booked via {conn.site_name}",
     )
     db.add(appt)
+    active_sess = resolve_active_session(tenant)
+    booked_mins = duration
+    parsed_dt = format_iso_date_time(
+        payload.start_iso, getattr(tenant, "timezone", None) or "Asia/Kolkata"
+    )
+    if parsed_dt is not None:
+        date_str, time_str = parsed_dt
+        token_notes = (
+            f"Service: {service_name}\nDate : {date_str}\n"
+            f"Time : {time_str}\nDuration : {booked_mins} min"
+        )
+    else:
+        token_notes = f"{service_name} · {payload.start_iso} ({booked_mins} min)"
+    extra_notes = (payload.notes or "").strip()
+    if extra_notes:
+        token_notes = f"{token_notes}\n{extra_notes}"
+    token_row = await request_token(
+        db,
+        tenant,
+        customer_name=payload.customer_name.strip(),
+        customer_phone=phone,
+        session_key=active_sess["key"],
+        source="web",
+        lead_id=lead.id,
+        notes=token_notes,
+        duration_minutes=booked_mins,
+    )
+    token_row.website_connection_id = conn.id
     await db.commit()
     await db.refresh(appt)
 

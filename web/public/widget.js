@@ -182,7 +182,7 @@
 
   // Origin-checked postMessage handler for close events from /embed/[slug]
   window.addEventListener("message", function (event) {
-    if (event.origin !== widgetOrigin) return;
+    if (event.origin !== widgetOrigin || event.source !== iframe.contentWindow) return;
     if (!event.data || typeof event.data !== "object") return;
     if (event.data.type === "zeroleak:close") {
       setOpen(false);

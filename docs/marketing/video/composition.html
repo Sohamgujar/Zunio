@@ -1,0 +1,277 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Fr;src:url(../../../web/src/app/fonts/fraunces.woff2)}
+@font-face{font-family:Pj;src:url(../../../web/src/app/fonts/plus-jakarta-sans.woff2)}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#0f2a1f;font-family:Pj,sans-serif;color:#1f1c18}
+.scene{position:absolute;inset:0;overflow:hidden;display:none}
+.a{position:absolute;white-space:nowrap}
+.center{left:0;width:1920px;text-align:center}
+.h{font-family:Fr,serif;font-weight:700;letter-spacing:-1.5px;line-height:1.08}
+.dark{background:radial-gradient(1200px 800px at 50% 40%,#17382a,#08150f)}
+.forest{background:radial-gradient(1300px 900px at 50% 30%,#245a43,#0f2a1f)}
+.light{background:#f6f3ee}
+.blob{position:absolute;width:900px;height:900px;border-radius:50%;filter:blur(120px);opacity:.55}
+.bubble{position:absolute;background:#fff;border-radius:34px;padding:26px 38px;font-size:36px;font-weight:600;box-shadow:0 30px 60px rgba(0,0,0,.35);white-space:nowrap}
+.bubble small{display:block;font-size:22px;color:#c25934;margin-top:6px}
+.browser{position:absolute;border-radius:22px;overflow:hidden;background:#fff;box-shadow:0 60px 120px rgba(20,30,20,.35)}
+.bar{height:48px;background:#e9e3da;display:flex;align-items:center;gap:10px;padding-left:20px}
+.bar i{width:14px;height:14px;border-radius:50%;background:#c9bfb0}
+.view{position:relative;overflow:hidden}
+.view img{position:absolute;left:0;top:0;transform-origin:0 0;display:block}
+.phone{position:absolute;width:484px;height:944px;border-radius:70px;background:#111;padding:12px;box-shadow:0 60px 110px rgba(0,0,0,.4)}
+.screen{position:relative;width:460px;height:920px;border-radius:58px;overflow:hidden;background:#f0ebe3}
+.screen img{position:absolute;left:0;top:0;width:460px;height:920px}
+.kicker{font-size:26px;font-weight:800;letter-spacing:5px;color:#c25934;text-transform:uppercase}
+.sub{font-size:34px;color:#6b645c;line-height:1.5}
+.pill{position:absolute;white-space:nowrap;background:#1b4332;color:#fff;font-weight:700;font-size:30px;border-radius:60px;padding:20px 36px;box-shadow:0 20px 40px rgba(27,67,50,.35)}
+.note{position:absolute;right:30px;bottom:20px;font-size:17px;color:#8a837a}
+#wipe{position:absolute;top:-200px;height:1480px;width:2600px;transform:skewX(-14deg);display:none}
+#wipe2{position:absolute;top:-200px;height:1480px;width:2600px;transform:skewX(-14deg);display:none}
+#cursor{position:absolute;width:52px;height:52px;left:0;top:0;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
+.ring{position:absolute;border:5px solid #c25934;border-radius:50%}
+</style></head><body>
+
+<section class="scene dark" id="s1">
+  <div class="a center h" id="clock" style="top:90px;font-size:130px;color:#fff">9:41 PM</div>
+  <div class="a center" id="closed" style="top:250px;font-size:34px;color:#8fb3a1">Your clinic is closed. Your customers aren't.</div>
+  <div class="bubble" id="b1" style="left:250px;top:400px">How much is teeth scaling?<small>No reply</small></div>
+  <div class="bubble" id="b2" style="left:1080px;top:490px">Any slot tomorrow morning?<small>No reply</small></div>
+  <div class="bubble" id="b3" style="left:460px;top:640px">रूट कैनाल का रेट क्या है?<small>No reply</small></div>
+  <div class="bubble" id="b4" style="left:1010px;top:790px">Okay, I'll try another clinic.<small>Lead lost</small></div>
+</section>
+
+<section class="scene dark" id="s2">
+  <div class="a center h" id="l1" style="top:330px;font-size:132px;color:#fff">Every slow reply</div>
+  <div class="a center h" id="l2" style="top:500px;font-size:132px;color:#e8774f">is a lost customer.</div>
+</section>
+
+<section class="scene forest" id="s3">
+  <div class="a" id="logo" style="left:860px;top:200px;width:200px;height:200px;border-radius:52px;background:#fff">
+    <svg viewBox="0 0 24 24" width="200" height="200" fill="none" stroke="#1b4332" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" style="padding:38px"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z"/><circle cx="12" cy="11.5" r="2.6"/></svg>
+  </div>
+  <div class="a center h" id="brand" style="top:460px;font-size:170px;color:#fff">ZeroLeak</div>
+  <div class="a center" id="tag" style="top:690px;font-size:46px;color:#bfe0cf">Your AI receptionist. Always on.</div>
+</section>
+
+<section class="scene light" id="s4">
+  <div class="blob" style="left:-250px;top:-300px;background:#bfe0cf"></div>
+  <div class="blob" style="right:-300px;bottom:-400px;background:#f0c2ac"></div>
+  <div class="a center h" id="t4" style="top:60px;font-size:76px">Meet your new front desk.</div>
+  <div class="browser" id="br4" style="left:260px;top:200px;width:1400px"><div class="bar"><i></i><i></i><i></i></div>
+    <div class="view" style="width:1400px;height:875px"><img id="i4" src="shots/landing.png"></div></div>
+</section>
+
+<section class="scene light" id="s5">
+  <div class="blob" style="left:700px;top:-200px;background:#bfe0cf"></div>
+  <div class="blob" style="left:-350px;bottom:-400px;background:#f0c2ac"></div>
+  <div class="phone" id="phone" style="left:1130px;top:68px"><div class="screen">
+    <img id="c1" src="shots/chat1.png"><img id="c2" src="shots/chat2.png"><img id="c3" src="shots/chat3.png"><img id="c4" src="shots/chat4.png">
+  </div></div>
+  <div class="a cap" id="k1" style="left:150px;top:330px"><div class="kicker">9:41 PM</div><div class="h" style="font-size:96px;margin:24px 0">A customer<br>asks a price.</div><div class="sub">On your booking link, website or QR.</div></div>
+  <div class="a cap" id="k2" style="left:150px;top:330px"><div class="kicker">Seconds later</div><div class="h" style="font-size:96px;margin:24px 0">Answered from<br>your rate card.</div><div class="sub">Verified prices. No made-up numbers.</div></div>
+  <div class="a cap" id="k3" style="left:150px;top:330px"><div class="kicker">English · हिन्दी · मराठी</div><div class="h" style="font-size:96px;margin:24px 0">Speaks your<br>customer's language.</div><div class="sub">And offers open time slots.</div></div>
+  <div class="a cap" id="k4" style="left:150px;top:330px"><div class="kicker">While you sleep</div><div class="h" style="font-size:96px;margin:24px 0;color:#1b4332">Booked. ✓</div><div class="sub">Teeth Scaling · 9 Dec · 10:00 AM</div></div>
+  <div class="note">Demo data · illustrative conversation</div>
+</section>
+
+<section class="scene light" id="s6">
+  <div class="a center h" id="t6" style="top:56px;font-size:76px">Wake up to <span style="color:#1b4332">bookings</span>, not missed messages.</div>
+  <div class="browser" id="br6" style="left:260px;top:200px;width:1400px"><div class="bar"><i></i><i></i><i></i></div>
+    <div class="view" style="width:1400px;height:875px"><img id="i6" src="shots/roi.png"></div></div>
+  <div class="pill" id="p6a" style="left:130px;top:820px">12 booked while you were closed</div>
+  <div class="pill" id="p6b" style="left:1210px;top:900px;background:#c25934">7 wrong prices blocked</div>
+  <div class="note">Demo data</div>
+</section>
+
+<section class="scene light" id="s7">
+  <div class="a center h" id="t7" style="top:56px;font-size:76px">Discount request? <span style="color:#c25934">You decide.</span></div>
+  <div class="browser" id="br7" style="left:260px;top:200px;width:1400px"><div class="bar"><i></i><i></i><i></i></div>
+    <div class="view" style="width:1400px;height:875px"><img id="i7" src="shots/dashboard_full.png"></div></div>
+  <div class="ring" id="ring"></div>
+  <svg id="cursor" viewBox="0 0 24 24"><path d="M4 2l16 11-7 1.200 4 7-3 1.600-4-7-6 5z" fill="#fff" stroke="#111" stroke-width="1.4"/></svg>
+  <div class="pill" id="p7" style="left:760px;top:940px">✓ Approved &amp; sent</div>
+</section>
+
+<section class="scene light" id="s8">
+  <div class="a center h" id="t8" style="top:56px;font-size:76px">One QR. One link. One line of code.</div>
+  <div class="browser" id="br8" style="left:260px;top:200px;width:1400px"><div class="bar"><i></i><i></i><i></i></div>
+    <div class="view" style="width:1400px;height:875px"><img id="i8" src="shots/qr.png"></div></div>
+</section>
+
+<section class="scene light" id="s9">
+  <div class="a center h" id="t9" style="top:56px;font-size:76px">Start for <span style="color:#c25934">₹1</span>. Seven days.</div>
+  <div class="browser" id="br9" style="left:260px;top:200px;width:1400px"><div class="bar"><i></i><i></i><i></i></div>
+    <div class="view" style="width:1400px;height:875px"><img id="i9" src="shots/pricing.png"></div></div>
+</section>
+
+<section class="scene forest" id="s10">
+  <div class="a center h" id="e1" style="top:250px;font-size:150px;color:#fff">Never lose</div>
+  <div class="a center h" id="e2" style="top:420px;font-size:150px;color:#e8a07f">another lead.</div>
+  <div class="a" id="cta" style="left:620px;width:680px;top:680px;text-align:center;background:#fff;color:#1b4332;border-radius:80px;padding:34px 0;font-size:44px;font-weight:800">Start your 7-day trial →</div>
+  <div class="a center" id="e3" style="top:860px;font-size:40px;color:#bfe0cf">ZeroLeak · AI receptionist for local businesses</div>
+</section>
+
+<div id="wipe2"></div><div id="wipe"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const clamp = x => Math.max(0, Math.min(1, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const out = p => 1 - Math.pow(1 - p, 4);
+const inout = p => p < .5 ? 8*p*p*p*p : 1 - Math.pow(-2*p + 2, 4) / 2;
+const back = p => 1 + 2.7*Math.pow(p-1,3) + 1.7*Math.pow(p-1,2);
+const k = (t, a, d, f = out) => f(clamp((t - a) / d));
+
+window.DURATION = 48;
+// scene id, start, end, transition into it
+const SCENES = [
+  ['s1',0,5,'cut'],['s2',5,8,'zoom'],['s3',8,11.5,'flash'],['s4',11.5,15,'wipe'],
+  ['s5',15,25,'wipe'],['s6',25,30.5,'slide'],['s7',30.5,35.5,'slide'],
+  ['s8',35.5,39,'slide'],['s9',39,42.5,'slide'],['s10',42.5,48,'wipe']];
+
+// [time, sound] - read by audio.py so picture and sound share one timeline
+window.SFX = [
+  [0.1,'boom'],[1.2,'ping'],[2.0,'ping'],[2.8,'ping'],[3.8,'error'],
+  [4.8,'whoosh'],[5.2,'boom'],[6.0,'riser'],[8.0,'drop'],[8.1,'chime'],
+  [11.2,'whoosh'],[14.7,'whoosh'],[15.4,'send'],[17.4,'ping'],[19.9,'pop'],[22.4,'success'],
+  [24.7,'whoosh'],[27.0,'pop'],[28.3,'pop'],[30.2,'whoosh'],[33.3,'click'],[33.55,'success'],
+  [35.2,'whoosh'],[38.7,'whoosh'],[42.2,'whoosh'],[42.5,'boom'],[44.2,'pop'],[45.4,'chime']];
+
+function pop(el, t, at, dy = 60, d = .6) {
+  const p = k(t, at, d, back);
+  el.style.opacity = clamp((t - at) / (d * .4));
+  el.style.transform = `translateY(${(1-p)*dy}px) scale(${lerp(.9,1,p)})`;
+}
+function rise(el, t, at, d = .8) {
+  const p = k(t, at, d);
+  el.style.opacity = p;
+  el.style.transform = `translateY(${(1-p)*70}px)`;
+  el.style.filter = p < 1 ? `blur(${(1-p)*14}px)` : 'none';
+}
+// camera over a screenshot: keys = [[time, centerX, centerY, zoom]] in the page's CSS pixels
+function camera(img, t, keys) {
+  let a = keys[0], b = keys[0];
+  for (let i = 0; i < keys.length; i++) if (t >= keys[i][0]) { a = keys[i]; b = keys[i+1] || keys[i]; }
+  const p = a === b ? 0 : inout(clamp((t - a[0]) / (b[0] - a[0])));
+  const z = lerp(a[3], b[3], p), base = 1400 / 1440;
+  const cx = lerp(a[1], b[1], p), cy = lerp(a[2], b[2], p), s = base * z;
+  const h = img.naturalHeight / 2;
+  const x = Math.min(0, Math.max(1400 - 1440*s, 700 - cx*s));
+  const y = Math.min(0, Math.max(875 - h*s, 437.5 - cy*s));
+  img.style.width = '1440px';
+  img.style.transform = `translate(${x}px,${y}px) scale(${s})`;
+  return (px, py) => [260 + x + px*s, 248 + y + py*s];
+}
+function frame(el, t) {  // browser window floating in with a slight 3D tilt
+  const p = k(t, .1, 1.3);
+  el.style.transform = `perspective(2400px) translateY(${(1-p)*220}px) rotateX(${(1-p)*16}deg) scale(${lerp(.92,1,p)})`;
+}
+
+const draw = {
+  s1(t) {
+    rise($('clock'), t, .1); rise($('closed'), t, .6);
+    [['b1',1.2],['b2',2.0],['b3',2.8],['b4',3.8]].forEach(([id, at], i) => {
+      pop($(id), t, at, 90);
+      $(id).querySelector('small').style.opacity = k(t, at + .5, .3);
+      $(id).style.transform += ` translateY(${-Math.sin(t*1.3 + i)*8}px)`;
+    });
+  },
+  s2(t) {
+    rise($('l1'), t, .1, .6); rise($('l2'), t, .55, .6);
+    const z = 1 + t*.025;
+    $('l1').style.transform += ` scale(${z})`; $('l2').style.transform += ` scale(${z})`;
+  },
+  s3(t) {
+    const p = k(t, 0, .9, back);
+    $('logo').style.transform = `scale(${p}) rotate(${(1-p)*-40}deg)`;
+    rise($('brand'), t, .35); rise($('tag'), t, .9);
+  },
+  s4(t) {
+    rise($('t4'), t, .2); frame($('br4'), t);
+    camera($('i4'), t, [[0,720,450,1],[1.2,720,450,1],[3.2,760,440,1.12]]);
+  },
+  s5(t) {
+    const p = k(t, 0, 1.1);
+    $('phone').style.transform = `perspective(2000px) translateY(${(1-p)*500}px) rotateY(${lerp(-24,-7,k(t,0,3))}deg) scale(${1 + t*.004})`;
+    [['c1',0],['c2',2.4],['c3',4.9],['c4',7.4]].forEach(([id, at]) => $(id).style.opacity = k(t, at, .35));
+    [['k1',.3,2.4],['k2',2.5,4.9],['k3',5.0,7.4],['k4',7.5,99]].forEach(([id, a, b]) => {
+      const i = k(t, a, .6), o = k(t, b - .25, .3);
+      $(id).style.opacity = i * (1 - o);
+      $(id).style.transform = `translateX(${(1-i)*-90 + o*-60}px)`;
+    });
+  },
+  s6(t) {
+    rise($('t6'), t, .2); frame($('br6'), t);
+    camera($('i6'), t, [[0,720,450,1],[1.3,720,450,1],[2.6,690,365,1.3],[3.6,690,365,1.3],[5.2,750,365,1.3]]);
+    pop($('p6a'), t, 2.0); pop($('p6b'), t, 3.3);
+  },
+  s7(t) {
+    rise($('t7'), t, .2); frame($('br7'), t);
+    const at = camera($('i7'), t, [[0,720,500,1],[1,720,500,1],[2.4,930,900,1.65]]);
+    const [bx, by] = at(741, 963), p = k(t, 1.2, 1.5, inout);
+    const press = t > 2.8 && t < 3.0 ? .82 : 1;
+    $('cursor').style.transform = `translate(${lerp(1600,bx,p)}px,${lerp(1000,by,p)}px) scale(${press})`;
+    const r = k(t, 2.8, .6), ring = $('ring');
+    ring.style.cssText = `left:${bx - 90*r}px;top:${by - 90*r}px;width:${180*r}px;height:${180*r}px;opacity:${t > 2.8 ? 1 - r : 0}`;
+    pop($('p7'), t, 3.05);
+  },
+  s8(t) {
+    rise($('t8'), t, .2); frame($('br8'), t);
+    camera($('i8'), t, [[0,720,450,1],[.8,720,450,1],[2.2,710,590,1.25],[3.5,730,590,1.3]]);
+  },
+  s9(t) {
+    rise($('t9'), t, .2); frame($('br9'), t);
+    camera($('i9'), t, [[0,720,380,1],[1,720,380,1],[3.5,720,640,1.12]]);
+  },
+  s10(t) {
+    rise($('e1'), t, .15); rise($('e2'), t, .55); pop($('cta'), t, 1.7, 80); rise($('e3'), t, 2.4);
+    if (t > 2.4) $('cta').style.transform += ` scale(${1 + .025*Math.sin((t-2.4)*Math.PI*2)})`;
+  },
+};
+
+window.seek = function (t) {
+  const i = SCENES.findIndex(s => t >= s[1] && t < s[2]);
+  const cur = i < 0 ? SCENES.length - 1 : i;
+  SCENES.forEach(([id, a], n) => {
+    const el = $(id), type = SCENES[n][3];
+    const incoming = n === cur + 1 && type === 'x';
+    el.style.display = n === cur || incoming || (n === cur - 1 && t - SCENES[cur][1] < .45) ? 'block' : 'none';
+    if (el.style.display === 'none') return;
+    el.style.zIndex = n; el.style.opacity = 1; el.style.transform = 'none'; el.style.filter = 'none';
+    draw[id](Math.max(0, t - a));
+  });
+  const [id, a, , type] = SCENES[cur];
+  const p = clamp((t - a) / .45), el = $(id), prev = cur ? $(SCENES[cur-1][0]) : null;
+  if (p < 1 && prev) {
+    if (type === 'slide') {
+      const q = inout(p);
+      el.style.transform = `translateX(${(1-q)*1920}px)`;
+      prev.style.transform = `translateX(${-q*1920}px)`;
+      el.style.filter = prev.style.filter = `blur(${Math.sin(Math.PI*p)*10}px)`;
+    } else if (type === 'zoom') {
+      el.style.opacity = out(p); el.style.transform = `scale(${lerp(.8,1,out(p))})`;
+      prev.style.transform = `scale(${lerp(1,1.25,out(p))})`;
+    } else {
+      el.style.opacity = out(p); el.style.transform = `scale(${lerp(1.08,1,out(p))})`;
+    }
+  }
+  // two-tone diagonal swipe centred on every "wipe" cut
+  const cut = SCENES.find(s => s[3] === 'wipe' && Math.abs(t - s[1]) < .45);
+  [['wipe','#1b4332',0],['wipe2','#c25934',.09]].forEach(([w, colour, lag]) => {
+    const e = $(w);
+    e.style.display = cut ? 'block' : 'none';
+    if (cut) {
+      const q = inout(clamp((t - cut[1] + .45 + (lag ? lag : 0)) / .9));
+      e.style.background = colour; e.style.zIndex = lag ? 90 : 91;
+      e.style.left = `${lerp(2300, -3000, q)}px`;
+    }
+  });
+  const fade = Math.min(clamp(t / .4), clamp((window.DURATION - t) / .6));
+  document.body.style.opacity = fade;
+  // white flash on the music drop
+  document.body.style.filter = t >= 8 && t < 8.35 ? `brightness(${1 + 1.6*(1 - (t-8)/.35)})` : 'none';
+};
+</script>
+</body></html>

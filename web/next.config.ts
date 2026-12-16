@@ -6,6 +6,7 @@ const BACKEND_URL = (process.env.BACKEND_URL ?? "http://localhost:8000").replace
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
   // Optional: build into another folder so a build can run beside `next dev`.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   async headers() {
@@ -21,19 +22,19 @@ const nextConfig: NextConfig = {
         headers: baseHeaders,
       },
       {
-        source: "/reset-password",
+        source: "/:path(reset-password|accept-invite|connect)",
         headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
       },
       {
         source: "/((?!embed/).*)",
         headers: [
           { key: "X-Frame-Options", value: "DENY" },
-          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "Content-Security-Policy", value: "base-uri 'self'; object-src 'none'; frame-ancestors 'none'" },
         ],
       },
       {
         source: "/embed/:path*",
-        headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *" }],
+        headers: [{ key: "Content-Security-Policy", value: "base-uri 'self'; object-src 'none'; frame-ancestors *" }],
       },
     ];
   },

@@ -1215,4 +1215,163 @@ def test_smart_duration_wait_time_with_buffer_and_mixed_queue() -> None:
     assert "~40 min" in alerts[2]["message_text"]
 
 
+@pytest.mark.asyncio
+async def test_orchestrator_always_creates_pending_token_even_in_time_slots_mode() -> None:
+    """Any booking/appointment must flow through the token pipeline regardless of booking_mode."""
+    clinic = _make_clinic()
+    clinic.booking_mode = "time_slots"
+    clinic.require_booking_approval = False
+    db = _QueueAndCalDB([clinic])
+    lead = Lead(
+        id=uuid.uuid4(),
+        tenant_id=clinic.id,
+        customer_phone="+919820088888",
+        customer_name="Viraj",
+        state=LeadState.QUALIFYING,
+        preferred_language="en",
+    )
 
+    class _FakeLLM:
+        async def generate_structured(self, *, response_schema: Any, **kwargs: Any) -> Any:
+            from app.services.llm_client import LLMResult
+
+            if response_schema is RouterOutput:
+                return LLMResult(
+                    data=RouterOutput(
+                        intent="booking_request",
+                        sentiment="neutral",
+                        detected_language="en",
+                        target_agent="3_booking",
+                        extracted_service="Couple Steering Simulator",
+                    ),
+                    provider="fake",
+                    model="fake",
+                    token_usage={},
+                )
+            if response_schema is BookingOutput:
+                import json
+                from app.agents.schemas import TimeSlot
+
+                prompt_data = json.loads(kwargs["user_prompt"])
+                first_slot = prompt_data["available_slots"][0]
+                now_slot = TimeSlot(
+                    start_iso=first_slot["start_iso"],
+                    end_iso=first_slot["end_iso"],
+                )
+                return LLMResult(
+                    data=BookingOutput(
+                        action="confirm_booking",
+                        draft_reply="Your slot is confirmed!",
+                        selected_slot=now_slot,
+                        service_name="Couple Steering Simulator",
+                        next_state="BOOKED",
+                    ),
+                    provider="fake",
+                    model="fake",
+                    token_usage={},
+                )
+            return LLMResult(
+                data=CriticOutput(
+                    approved=True,
+                    violation_type="none",
+                    reason="ok",
+                    should_escalate=False,
+                ),
+                provider="fake",
+                model="fake",
+                token_usage={},
+            )
+
+    res = await process_inbound_message(
+        db,  # type: ignore[arg-type]
+        tenant=clinic,
+        lead=lead,
+        message_text="Book Couple Steering Simulator at 4 PM",
+        recent_history=[],
+        llm_client=_FakeLLM(),  # type: ignore[arg-type]
+        chunk_retriever=lambda _db, _tid, _q: _async_empty(),  # type: ignore[arg-type]
+    )
+    assert res.lead_state == LeadState.BOOKED
+    assert len(db.tokens) == 1
+    assert db.tokens[0].status == QueueTokenStatus.PENDING_APPROVAL.value
+    assert db.tokens[0].duration_minutes == 30
+    assert any(a.type == "token" for a in res.attachments)
+    assert "for approval" in (res.reply_text or "").lower()
+
+
+@pytest.mark.asyncio
+async def test_run_booking_agent_injects_current_local_datetime_and_today_label() -> None:
+    """run_booking_agent must pass current_local_datetime and today_label in user_prompt JSON."""
+    import json
+    from app.agents.booking_agent import run_booking_agent
+    from app.agents.schemas import BookingInput, BookingOutput, TimeSlot
+    from app.services.llm_client import LLMResult
+
+    captured: dict[str, Any] = {}
+
+    class _CaptureLLM:
+        async def generate_structured(self, *, user_prompt: str, **kwargs: Any) -> Any:
+            captured["prompt"] = json.loads(user_prompt)
+            return LLMResult(
+                data=BookingOutput(
+                    action="ask_details",
+                    draft_reply="Which service would you like to book?",
+                    next_state="QUALIFYING",
+                ),
+                provider="fake",
+                model="fake",
+                token_usage={},
+            )
+
+    payload = BookingInput(
+        tenant_id=uuid.uuid4(),
+        lead_id=uuid.uuid4(),
+        detected_language="en",
+        timezone="Asia/Kolkata",
+        current_state="QUALIFYING",
+        available_slots=[
+            TimeSlot(
+                start_iso="2026-12-10T16:00:00+05:30",
+                end_iso="2026-12-10T16:30:00+05:30",
+            )
+        ],
+        message_text="i want to book 4 pm slot",
+    )
+    await run_booking_agent(payload, llm_client=_CaptureLLM())  # type: ignore[arg-type]
+    assert "current_local_datetime" in captured["prompt"]
+    assert "today_label" in captured["prompt"]
+    assert len(captured["prompt"]["today_label"]) >= 6
+
+
+def test_enforce_booking_hard_rules_blocks_confirm_without_service() -> None:
+    """confirm_booking must be downgraded to ask_details/QUALIFYING when service is unknown."""
+    from app.agents.booking_agent import enforce_booking_hard_rules
+    from app.agents.schemas import BookingInput, BookingOutput, TimeSlot
+
+    slot = TimeSlot(
+        start_iso="2026-12-10T16:00:00+05:30",
+        end_iso="2026-12-10T16:30:00+05:30",
+    )
+    payload = BookingInput(
+        tenant_id=uuid.uuid4(),
+        lead_id=uuid.uuid4(),
+        detected_language="en",
+        timezone="Asia/Kolkata",
+        current_state="QUALIFYING",
+        customer_name="Viraj",
+        customer_contact_phone="+919876543210",
+        interested_service=None,
+        available_slots=[slot],
+        message_text="book 4 pm",
+    )
+    raw = BookingOutput(
+        action="confirm_booking",
+        draft_reply="Confirmed!",
+        selected_slot=slot,
+        service_name=None,
+        next_state="BOOKED",
+    )
+    enforced = enforce_booking_hard_rules(payload, raw)
+    assert enforced.action == "ask_details"
+    assert enforced.next_state == "QUALIFYING"
+    assert enforced.selected_slot is None

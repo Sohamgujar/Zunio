@@ -6,21 +6,16 @@ import { Suspense, useState } from "react";
 
 import { api, ApiError } from "@/lib/api";
 
+import { loginDestination } from "@/lib/safeUrl";
+
 const inputClass =
   "mt-1.5 w-full rounded-xl border border-[#E2D9CE] bg-[#FCFBF9] px-3.5 py-2.5 text-sm text-[#1F1C18] placeholder:text-[#6B645C] focus:border-[#1B4332] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/30 transition-colors";
 
-/** Only allow same-site /admin relative paths as the post-login destination. */
-function safeNext(raw: string | null): string {
-  if (!raw || !raw.startsWith("/admin") || raw.startsWith("//") || raw.startsWith("/admin/login")) {
-    return "/admin";
-  }
-  return raw;
-}
 
 function AdminLoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const next = safeNext(params.get("next"));
+  const next = loginDestination(params.get("next"), true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);

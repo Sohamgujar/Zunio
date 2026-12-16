@@ -2,9 +2,9 @@
 1. /desk unauthenticated guard -> redirects to /login?next=%2Fdesk.
 2. /desk Receptionist Mobile PWA Desk (390x844):
    - Loads queue snapshot with pending approval, serving token, and waiting tokens.
-   - Approves pending request -> assigns token #, renders WhatsApp alert + wa.me link.
+   - Approves pending request -> assigns a token number and moves the customer into the waiting queue.
    - Adds walk-in patient -> appears in waiting queue.
-   - Clicks "Next Patient" -> advances Now Serving and renders 3-away / 1-away alerts.
+   - Clicks "Next Patient" -> advances Now Serving and updates estimated waits.
 3. /q/sunrise-clinic Public Live Queue Tracker (390x844):
    - Displays business name, session label, Now Serving #, and waiting count.
    - Submits self-check-in request -> shows Pending Reception Approval + clinic wa.me link.
@@ -278,7 +278,7 @@ def install_api_mocks(page, state: dict) -> None:
             if not state["authenticated"]:
                 _json(route, {"detail": "Not authenticated"}, status=401)
                 return
-            _json(route, {"tenant": MOCK_TENANT, "role": "vendor"})
+            _json(route, {**MOCK_TENANT, "staff_role": state.get("staff_role", "receptionist")})
             return
 
         if not state["authenticated"]:
@@ -464,32 +464,32 @@ def main() -> int:
             page.goto(f"{WEB_URL}/desk")
             expect(page.get_by_text("Sunrise Dental & Health Clinic")).to_be_visible()
             expect(page.get_by_text("#1")).to_be_visible()
-            expect(page.get_by_text("Pending Approvals (1)")).to_be_visible()
+            expect(page.get_by_text("Pending Requests", exact=False)).to_be_visible()
             expect(page.get_by_text("Asha Patel")).to_be_visible()
 
             # Approve pending request
-            page.get_by_role("button", name="Approve").click()
-            expect(page.get_by_text("Pending Approvals (0)")).to_be_visible()
-            expect(page.get_by_text("WhatsApp Patient Alerts")).to_be_visible()
-            expect(page.get_by_role("link", name="Send on WhatsApp ↗").first).to_be_visible()
+            page.get_by_role("button", name="Accept & Issue Token").click()
+            expect(page.get_by_text("Pending Requests", exact=False)).to_have_count(0)
+            expect(page.get_by_text("Asha Patel", exact=True)).to_be_visible()
+            assert state["waiting"][-1]["customer_name"] == "Asha Patel"
 
             # Add walk-in patient
             page.get_by_role("button", name="+ Walk-in").click()
-            page.get_by_placeholder("Patient name").fill("Kiran Rao")
+            page.get_by_placeholder("Full name").fill("Kiran Rao")
             page.get_by_placeholder("10-digit mobile").fill("9820066666")
             page.get_by_role("button", name="Issue Token").click()
             expect(page.get_by_text("Kiran Rao")).to_be_visible()
 
             # Call Next Patient -> Now Serving advances from #1 to #2 Sita Verma
-            page.get_by_role("button", name="Next Patient →").click()
+            page.get_by_role("button", name="Call Next", exact=False).click()
             expect(page.get_by_text("#2").first).to_be_visible()
             expect(page.get_by_text("Sita Verma").first).to_be_visible()
-            expect(page.get_by_text("1 ahead").first).to_be_visible()
-            expect(page.get_by_text("3 ahead").first).to_be_visible()
+            expect(page.get_by_text("~10 min", exact=False).first).to_be_visible()
+            expect(page.get_by_text("~30 min", exact=False).first).to_be_visible()
 
             # 3. /q/sunrise-clinic Public Live Queue Tracker (390x844)
             page.goto(f"{WEB_URL}/q/{SLUG}")
-            expect(page.get_by_text("Live Clinic Queue")).to_be_visible()
+            expect(page.get_by_text("Live Queue", exact=True)).to_be_visible()
             expect(page.get_by_text("Sunrise Dental & Health Clinic")).to_be_visible()
             expect(page.get_by_text("#2")).to_be_visible()
 
@@ -499,9 +499,10 @@ def main() -> int:
             page.get_by_role("button", name="Request Token").click()
 
             expect(page.get_by_text("Pending Reception Approval")).to_be_visible()
-            expect(page.get_by_role("link", name="Confirm on Clinic WhatsApp ↗")).to_be_visible()
+            expect(page.get_by_text("Your request is with reception.", exact=False)).to_be_visible()
 
             # 4. /dashboard Appointments Day Calendar & /desk link (desktop viewport)
+            state["staff_role"] = "owner"
             page.set_viewport_size({"width": 1280, "height": 800})
             page.goto(f"{WEB_URL}/dashboard")
             expect(page.locator('a[href="/desk"]').first).to_be_visible()

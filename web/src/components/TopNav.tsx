@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 
+import { useState } from "react";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/useSession";
 
@@ -79,11 +80,18 @@ function TopNavBar({ pathname }: { pathname: string }) {
         ? false
         : pathname === href || pathname.startsWith(`${href}/`);
 
+  const [endingImpersonation, setEndingImpersonation] = useState(false);
+  const [impersonationError, setImpersonationError] = useState(false);
+
   async function stopImpersonating() {
+    setEndingImpersonation(true);
+    setImpersonationError(false);
     try {
       await api.stopImpersonation();
-    } finally {
-      window.location.assign("/admin");
+      window.location.replace("/admin");
+    } catch {
+      setEndingImpersonation(false);
+      setImpersonationError(true);
     }
   }
 
@@ -92,9 +100,10 @@ function TopNavBar({ pathname }: { pathname: string }) {
       {tenant?.impersonated_by ? (
         <div role="status" className="flex flex-wrap items-center justify-center gap-3 bg-[#B91C1C] px-4 py-1.5 text-xs font-medium text-white">
           <span>Impersonating {tenant.business_name} as {tenant.impersonated_by}. Actions are audit-logged.</span>
-          <button type="button" onClick={() => void stopImpersonating()} className="rounded-full bg-white px-3 py-0.5 font-semibold text-[#B91C1C]">
-            Stop impersonating
+          <button type="button" disabled={endingImpersonation} onClick={() => void stopImpersonating()} className="rounded-full bg-white px-3 py-0.5 font-semibold text-[#B91C1C]">
+            {endingImpersonation ? "Ending session..." : "Stop impersonating"}
           </button>
+          {impersonationError && <span role="alert">Could not end impersonation. Try again.</span>}
         </div>
       ) : null}
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">

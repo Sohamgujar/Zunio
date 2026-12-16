@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ZeroLeak brochure</title>
+<style>
+@font-face{font-family:Jakarta;src:url(../../web/src/app/fonts/plus-jakarta-sans.woff2);font-weight:200 800}
+@font-face{font-family:Fraunces;src:url(../../web/src/app/fonts/fraunces.woff2);font-weight:100 900}
+:root{--canvas:#f6f3ee;--rail:#efeae2;--card:#fff;--line:#e6dfd5;--ink:#1f1c18;--muted:#6b645c;--forest:#1b4332;--clay:#c25934}
+@page{size:A4;margin:0}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:Jakarta,sans-serif;color:var(--ink);font-size:15px;line-height:1.4}
+.page{width:794px;height:1122px;background:var(--canvas);padding:38px 46px;overflow:hidden;break-after:page;display:flex;flex-direction:column;justify-content:space-between}
+h1,h2,.big{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.1}
+h1{font-size:44px}h2{font-size:29px;text-align:center}
+em{font-style:normal;color:var(--clay)}
+.logo{font-family:Fraunces,serif;font-size:22px;font-weight:700;color:var(--forest)}
+.logo em{color:var(--clay)}
+.top{display:flex;justify-content:space-between;align-items:center}
+.pill{background:var(--clay);color:#fff;border-radius:99px;padding:7px 16px;font-weight:800;font-size:13px}
+.muted{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px}
+.hero{display:grid;grid-template-columns:1fr 230px;align-items:center;gap:16px}
+.hero p{font-size:18px;margin-top:14px;color:var(--muted)}
+.strip{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.panel{padding:14px 16px;text-align:center;position:relative}
+.panel svg{width:100%;height:188px}
+.team{background:var(--forest);color:#fff;border-radius:16px;padding:13px 18px;text-align:center;font-size:15px}
+.panel b{display:block;font-size:18px}
+.badge{position:absolute;left:12px;top:12px;width:34px;height:34px;border-radius:50%;background:var(--forest);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.way{padding:18px;text-align:center}
+.way h3{font-family:Fraunces,serif;font-size:26px;color:var(--forest)}
+.way svg{width:100%;height:230px;margin:8px 0}
+.who{display:inline-block;background:var(--rail);border-radius:99px;padding:5px 14px;font-weight:700;font-size:13px}
+.boss{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:center}
+.boss .card{padding:14px}
+.boss svg{width:100%;height:110px}
+.boss b{display:block;font-size:16px;margin-top:4px}
+.price{background:var(--forest);color:#fff;border-radius:24px;padding:22px 28px;display:grid;grid-template-columns:170px 1fr;align-items:center;gap:18px}
+.price svg{width:170px;height:190px}
+.price .big{font-size:58px}
+.math{padding:18px;display:grid;grid-template-columns:1fr 40px 1fr;align-items:center;text-align:center}
+.math .big{font-size:36px;color:var(--clay)}
+.eq{font-size:34px;font-weight:800;color:var(--forest)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:center}
+.steps .card{padding:14px}
+.steps svg{width:100%;height:80px}
+.cta{background:var(--clay);color:#fff;border-radius:22px;padding:20px 26px;display:flex;justify-content:space-between;align-items:center}
+.qr{width:118px;height:118px;background:#fff;border-radius:12px;padding:8px;margin:auto}
+.qr img{width:100%;display:block}
+.s{font-size:12px}
+svg text{font-family:Jakarta,sans-serif;font-weight:700;font-size:14px;fill:#1f1c18}
+svg text.w{fill:#fff}
+svg text.f{font-family:Fraunces,serif}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- mascot: the ZeroLeak helper, 100x120 -->
+    <symbol id="bot" viewBox="0 0 100 124">
+      <path d="M50 20V8" stroke="#1b4332" stroke-width="4"/><circle cx="50" cy="7" r="6" fill="#c25934"/>
+      <rect x="14" y="19" width="72" height="54" rx="24" fill="#1b4332" stroke="#fff" stroke-width="2"/>
+      <rect x="23" y="29" width="54" height="34" rx="16" fill="#f6f3ee"/>
+      <circle cx="39" cy="43" r="4.5" fill="#1f1c18"/><circle cx="61" cy="43" r="4.5" fill="#1f1c18"/>
+      <path d="M40 52q10 8 20 0" fill="none" stroke="#1f1c18" stroke-width="3" stroke-linecap="round"/>
+      <rect x="27" y="76" width="46" height="34" rx="14" fill="#c25934"/>
+      <path d="M28 84L12 70M72 84l16-14" stroke="#c25934" stroke-width="9" stroke-linecap="round"/>
+      <path d="M40 93l7 7 13-14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M39 110v8M61 110v8" stroke="#c25934" stroke-width="9" stroke-linecap="round"/>
+    </symbol>
+    <!-- shop owner, 100x120 -->
+    <symbol id="owner" viewBox="0 0 100 120">
+      <path d="M18 120c0-34 14-48 32-48s32 14 32 48z" fill="#1b4332"/>
+      <circle cx="50" cy="45" r="26" fill="#d9a074"/>
+      <path d="M24 44c-2-22 12-30 28-30s27 10 24 30c-6-10-12-14-20-16-8 8-20 12-32 16z" fill="#1f1c18"/>
+      <circle cx="41" cy="48" r="3" fill="#1f1c18"/><circle cx="60" cy="48" r="3" fill="#1f1c18"/>
+      <path d="M43 59q8 6 15 0" fill="none" stroke="#1f1c18" stroke-width="2.5" stroke-linecap="round"/>
+    </symbol>
+    <!-- customer, 100x120 -->
+    <symbol id="cust" viewBox="0 0 100 120">
+      <path d="M18 120c0-34 14-48 32-48s32 14 32 48z" fill="#c25934"/>
+      <path d="M20 62c-6-34 10-50 30-50s36 16 30 50z" fill="#3a2a20"/>
+      <circle cx="50" cy="48" r="23" fill="#e7b48a"/>
+      <path d="M28 42c10 0 22-6 28-14 4 8 10 12 17 13-3-14-11-21-23-21s-20 8-22 22z" fill="#3a2a20"/>
+      <circle cx="42" cy="49" r="3" fill="#1f1c18"/><circle cx="59" cy="49" r="3" fill="#1f1c18"/>
+      <path d="M43 60q7 5 14 0" fill="none" stroke="#1f1c18" stroke-width="2.5" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<section class="page">
+  <div class="top"><div class="logo">Zero<em>Leak</em></div><div class="pill">FREE for 7 days</div></div>
+
+  <div class="hero">
+    <div>
+      <h1>A helping hand<br><em>for your front desk.</em></h1>
+      <p>Your receptionist looks after the people in front of them. The helper looks after the messages, even at night.</p>
+    </div>
+    <svg viewBox="0 0 100 120" style="width:230px;height:270px"><use href="#bot"/></svg>
+  </div>
+
+  <h2>See how it works</h2>
+  <div class="strip">
+    <div class="card panel"><span class="badge">1</span>
+      <svg viewBox="0 0 300 200">
+        <use href="#owner" x="30" y="55" width="120" height="144"/>
+        <use href="#cust" x="165" y="95" width="80" height="96"/>
+        <rect x="150" y="12" width="140" height="40" rx="14" fill="#efeae2"/><text x="220" y="37" text-anchor="middle">One minute, please!</text>
+        <path d="M170 52l-22 18 40-18z" fill="#efeae2"/>
+      </svg>
+      <b>Your receptionist is busy</b><span class="muted">With a customer at the counter</span></div>
+    <div class="card panel"><span class="badge">2</span>
+      <svg viewBox="0 0 300 200">
+        <use href="#cust" x="25" y="55" width="120" height="144"/>
+        <rect x="140" y="25" width="150" height="62" rx="16" fill="#1b4332"/><text class="w" x="215" y="51" text-anchor="middle">Haircut ka rate?</text><text class="w" x="215" y="72" text-anchor="middle">Kal slot hai?</text>
+        <path d="M155 87l-20 18 40-18z" fill="#1b4332"/>
+        <rect x="190" y="105" width="60" height="92" rx="12" fill="#1f1c18"/><rect x="195" y="113" width="50" height="72" rx="4" fill="#f6f3ee"/>
+      </svg>
+      <b>Another customer messages</b><span class="muted">From their phone, in Hindi, Marathi or English</span></div>
+    <div class="card panel"><span class="badge">3</span>
+      <svg viewBox="0 0 300 200">
+        <use href="#bot" x="20" y="50" width="120" height="144"/>
+        <rect x="140" y="30" width="150" height="62" rx="16" fill="#efeae2"/><text x="215" y="56" text-anchor="middle">₹300 hai.</text><text x="215" y="77" text-anchor="middle">6 baje book karu?</text>
+        <path d="M155 92l-20 16 40-16z" fill="#efeae2"/>
+        <rect x="162" y="125" width="110" height="42" rx="12" fill="#c25934"/><text class="w" x="217" y="151" text-anchor="middle">6:00 PM ✓</text>
+      </svg>
+      <b>The helper steps in</b><span class="muted">It answers using only your prices</span></div>
+    <div class="card panel"><span class="badge">4</span>
+      <svg viewBox="0 0 300 200">
+        <use href="#owner" x="25" y="55" width="120" height="144"/>
+        <rect x="165" y="30" width="105" height="165" rx="18" fill="#1f1c18"/><rect x="173" y="44" width="89" height="136" rx="6" fill="#f6f3ee"/>
+        <rect x="180" y="55" width="75" height="62" rx="10" fill="#1b4332"/><text class="w" x="217" y="80" text-anchor="middle">New</text><text class="w" x="217" y="100" text-anchor="middle">booking!</text>
+        <text x="217" y="142" text-anchor="middle">Priya</text><text x="217" y="162" text-anchor="middle">6:00 PM</text>
+      </svg>
+      <b>Your receptionist stays in charge</b><span class="muted">They see the name, number and time</span></div>
+  </div>
+  <div class="team"><b>Not a replacement for your staff.</b> It takes the repeat questions, so they have more time for people.</div>
+  <p class="s muted" style="text-align:center;margin-top:-8px">Example names and prices.</p>
+</section>
+
+<section class="page">
+  <div class="top"><div class="logo">Zero<em>Leak</em></div><div class="muted s">For clinics · salons · spas · gaming cafes</div></div>
+
+  <h2>Pick how people book you</h2>
+  <div class="two">
+    <div class="card way"><h3>Book a time</h3>
+      <svg viewBox="0 0 300 230">
+        <circle cx="150" cy="72" r="62" fill="#fff" stroke="#1b4332" stroke-width="9"/><path d="M150 36v38l26 18" fill="none" stroke="#c25934" stroke-width="8" stroke-linecap="round"/>
+        <rect x="20" y="160" width="76" height="38" rx="10" fill="#efeae2"/><text x="58" y="184" text-anchor="middle">5:00</text>
+        <rect x="112" y="160" width="76" height="38" rx="10" fill="#c25934"/><text class="w" x="150" y="184" text-anchor="middle">6:00 ✓</text>
+        <rect x="204" y="160" width="76" height="38" rx="10" fill="#efeae2"/><text x="242" y="184" text-anchor="middle">7:00</text>
+        <text x="150" y="222" text-anchor="middle">Customer taps a free time</text>
+      </svg>
+      <span class="who">Salon · Spa · Gaming cafe</span></div>
+    <div class="card way"><h3>Take a number</h3>
+      <svg viewBox="0 0 300 230">
+        <rect x="85" y="5" width="130" height="105" rx="16" fill="#fff" stroke="#c25934" stroke-width="4" stroke-dasharray="9 6"/>
+        <text x="150" y="32" text-anchor="middle">Your number</text><text class="f" x="150" y="94" text-anchor="middle" style="font-size:60px;fill:#c25934">12</text>
+        <use href="#cust" x="25" y="130" width="55" height="66" opacity=".35"/><use href="#cust" x="95" y="130" width="55" height="66" opacity=".35"/><use href="#cust" x="165" y="130" width="55" height="66"/>
+        <text x="52" y="213" text-anchor="middle">10</text><text x="122" y="213" text-anchor="middle">11</text><text x="192" y="213" text-anchor="middle">12 (you)</text>
+        <path d="M265 165h-30m10-10l-10 10 10 10" fill="none" stroke="#1b4332" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="who">Clinic · Doctor · Busy counter</span></div>
+  </div>
+  <p style="text-align:center;font-size:17px">With a number, people wait <b>at home</b> and watch their turn on the phone.<br><span class="muted">Your receptionist gets their own login to manage the day.</span></p>
+
+  <h2>Your team stays in charge</h2>
+  <div class="boss">
+    <div class="card"><svg viewBox="0 0 100 100"><rect x="22" y="8" width="56" height="84" rx="8" fill="#efeae2"/><text class="f" x="50" y="55" text-anchor="middle" style="font-size:32px;fill:#c25934">₹</text><path d="M34 70h32M34 80h22" stroke="#1b4332" stroke-width="4" stroke-linecap="round"/></svg><b>Your prices</b><span class="muted s">It does not make up a price</span></div>
+    <div class="card"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#1b4332"/><path d="M30 52l13 13 28-30" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Check first</b><span class="muted s">Turn it on, and your team OKs each reply before it goes</span></div>
+    <div class="card"><svg viewBox="0 0 100 120"><use href="#owner"/></svg><b>People decide</b><span class="muted s">Discounts and complaints are passed to you</span></div>
+  </div>
+</section>
+
+<section class="page">
+  <div class="top"><div class="logo">Zero<em>Leak</em></div><div class="pill">FREE for 7 days</div></div>
+
+  <div class="price">
+    <svg viewBox="0 0 100 120"><use href="#bot"/></svg>
+    <div><p>Free for 7 days. Then</p><div class="big">₹2,499 <span style="font-size:22px">a month</span></div><p style="font-size:18px">That is about <b>₹83 a day</b>.</p></div>
+  </div>
+
+  <div>
+    <h2 style="margin-bottom:12px">When does it pay for itself?</h2>
+    <div class="card math">
+      <div><div class="big">5 haircuts</div><span class="muted">extra in a month, at ₹500 each</span></div>
+      <div class="eq">=</div>
+      <div><div class="big">₹2,500</div><span class="muted">your monthly fee is covered</span></div>
+    </div>
+    <p class="s muted" style="text-align:center;margin-top:6px">An example, not a promise. Bigger plans: ₹4,999 or ₹9,999 a month for more messages.</p>
+  </div>
+
+  <h2>Starting is easy</h2>
+  <div class="steps">
+    <div class="card"><svg viewBox="0 0 100 80"><rect x="12" y="14" width="76" height="56" rx="10" fill="#1b4332"/><rect x="34" y="6" width="32" height="14" rx="4" fill="#1b4332"/><circle cx="50" cy="42" r="18" fill="#f6f3ee"/><circle cx="50" cy="42" r="9" fill="#c25934"/></svg><b>1. Send a photo</b><br><span class="muted s">of your price list</span></div>
+    <div class="card"><svg viewBox="0 0 100 80"><use href="#bot" x="15" width="70" height="80"/></svg><b>2. We set it up</b><br><span class="muted s">You get a link and a QR code</span></div>
+    <div class="card"><svg viewBox="0 0 100 80"><rect x="22" y="4" width="56" height="72" rx="6" fill="#c25934"/><path d="M32 14h14v14H32zM54 14h14v14H54zM32 36h14v14H32zM54 36h6v6h-6zM62 44h6v6h-6z" fill="#fff"/><text class="w" x="50" y="68" text-anchor="middle" style="font-size:10px">SCAN ME</text></svg><b>3. Put it up</b><br><span class="muted s">At your counter, Google and Instagram</span></div>
+  </div>
+
+  <p class="s muted" style="text-align:center">Coming soon, not ready yet: replies inside your own WhatsApp chat, and Google Calendar.</p>
+
+  <div class="cta">
+    <div><h2 style="text-align:left">Want to see it? Message me.</h2><p style="margin-top:8px"><b>Viraj Gawari</b><br>Call / WhatsApp: +91 92719 24497<br>viraj.gawari28@gmail.com</p></div>
+    <div style="text-align:center;flex:none"><div class="qr"><img src="whatsapp-qr.svg" alt="WhatsApp QR"></div><p class="s" style="margin-top:5px">Scan to WhatsApp me</p></div>
+  </div>
+</section>
+
+</body>
+</html>

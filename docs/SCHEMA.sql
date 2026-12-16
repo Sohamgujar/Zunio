@@ -444,7 +444,7 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
 
-ALTER TABLE tenants ADD COLUMN IF NOT EXISTS booking_mode TEXT NOT NULL DEFAULT 'time_slots';
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS booking_mode TEXT NOT NULL DEFAULT 'token_queue';
 ALTER TABLE tenants ADD COLUMN IF NOT EXISTS require_booking_approval BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE tenants ADD COLUMN IF NOT EXISTS queue_sessions JSONB NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE tenants ADD COLUMN IF NOT EXISTS avg_token_minutes INTEGER NOT NULL DEFAULT 10;
@@ -580,3 +580,5 @@ CREATE INDEX IF NOT EXISTS idx_semantic_cache_lookup
 CREATE INDEX IF NOT EXISTS idx_semantic_cache_embedding_hnsw
     ON semantic_answer_cache
     USING hnsw (query_embedding vector_cosine_ops);
+
+ALTER TABLE tenants ALTER COLUMN booking_mode SET DEFAULT 'token_queue';

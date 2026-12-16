@@ -231,3 +231,16 @@ def test_whatsapp_webhook_disabled_and_prod_fail_closed() -> None:
     app2.dependency_overrides[get_settings] = lambda: prod_settings
     res2 = TestClient(app2).post("/api/webhooks/whatsapp", json={"entry": []})
     assert res2.status_code == 503
+
+
+def test_session_actions_check_browser_origin_and_disable_caching() -> None:
+    settings = Settings(web_base_url="https://portal.example")
+    client = TestClient(create_app(settings_override=settings))
+    url = "/api/auth/logout"
+    denied = client.post(url, headers={"Origin": "https://untrusted.example"})
+    assert denied.status_code == 403
+    assert "set-cookie" not in denied.headers
+    assert denied.headers["cache-control"] == "no-store"
+    allowed = client.post(url, headers={"Origin": settings.web_base_url})
+    assert allowed.status_code == 200
+    assert allowed.headers["cache-control"] == "no-store"

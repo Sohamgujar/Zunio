@@ -10,16 +10,11 @@ import { api, ApiError } from "@/lib/api";
 import { isReceptionApp } from "@/lib/mobileApp";
 import { PageFadeIn } from "@/components/ui/MotionPrimitives";
 
+import { loginDestination } from "@/lib/safeUrl";
+
 const inputClass =
   "mt-1.5 w-full rounded-xl border border-[#E2D9CE] bg-[#FCFBF9] px-3.5 py-2.5 text-sm text-[#1F1C18] placeholder:text-[#6B645C] focus:border-[#1B4332] focus:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B4332]/30 transition-colors";
 
-/** Only allow same-site relative paths as the post-login destination. */
-function safeNext(raw: string | null): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/login")) {
-    return "/dashboard";
-  }
-  return raw;
-}
 
 function LoginForm() {
   const reduce = useReducedMotion();
@@ -34,8 +29,8 @@ function LoginForm() {
   const rawNext = params.get("next");
   const isDeskLogin =
     inReceptionApp || rawNext === "/desk" || Boolean(rawNext?.startsWith("/desk/"));
-  const next = isDeskLogin ? "/desk" : safeNext(rawNext);
-  const { tenant, loading: sessionLoading, refresh, logout } = useSession({ required: false });
+  const next = isDeskLogin ? "/desk" : loginDestination(rawNext);
+  const { tenant, loading: sessionLoading, logout } = useSession({ required: false });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -63,9 +58,8 @@ function LoginForm() {
         password,
         portal: isDeskLogin ? "desk" : "business",
       });
-      await refresh();
       const target = res.tenant?.staff_role === "receptionist" ? "/desk" : next;
-      router.replace(target);
+      window.location.replace(target);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         setError("Wrong email or password.");

@@ -33,6 +33,9 @@ export const metadata: Metadata = {
   description:
     "Instant verified rate-card answers and 24/7 appointment booking for local clinics, salons, spas, and consultants.",
   manifest: "/manifest.json",
+  other: {
+    "facebook-domain-verification": "35q3nvdq7x2opumc181uho5vpeb305",
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -44,8 +47,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="min-h-screen bg-[#F6F3EE] font-sans text-[#1F1C18] selection:bg-[#1B4332] selection:text-white">
         <SessionProvider>
           <div className="flex min-h-screen flex-col">
+            <a href="#page-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-3 focus:text-sm focus:font-semibold">
+              Skip to content
+            </a>
             <TopNav />
-            <div className="min-w-0 flex-1">{children}</div>
+            <div id="page-content" tabIndex={-1} className="min-w-0 flex-1 scroll-mt-36 md:scroll-mt-16">{children}</div>
             <SiteFooter />
           </div>
         </SessionProvider>

@@ -251,6 +251,19 @@ export default function OnboardingPage() {
   const [planTier, setPlanTier] = useState<PlanTier>("starter");
   const [planMessage, setPlanMessage] = useState<string | null>(null);
 
+  // Initialize editable drafts only when opening a workspace. Saving one section
+  // must preserve pending edits in other sections.
+  const openWorkspace = (workspace: Tenant | null) => {
+    setActiveTenant(workspace);
+    setServicesDirty(false);
+    setIntakeDirty(false);
+    setIntakeRules(workspace?.service_intake_rules ?? []);
+    setServices(workspace?.service_catalog ?? []);
+    const capacity = workspace?.capacity ?? 1;
+    setCapacity(capacity);
+    setCapacityText(String(capacity));
+  };
+
   // A logged-in vendor resumes their own workspace; only admins get the tenant picker.
   useEffect(() => {
     let cancelled = false;
@@ -262,7 +275,7 @@ export default function OnboardingPage() {
           router.replace("/desk");
           return;
         }
-        setActiveTenant(me);
+        openWorkspace(me);
         setStep(2);
         if (me.role === "admin") {
           api
@@ -295,41 +308,26 @@ export default function OnboardingPage() {
     if (!activeTenant) return;
     setPlanTier(normalizeTier(activeTenant.plan_tier));
     setBillingRegion(activeTenant.billing_provider === "dodo" ? "dodo" : "razorpay");
-    setServicesDirty(false);
-    setIntakeDirty(false);
+  }, [activeTenant?.plan_tier, activeTenant?.billing_provider]);
+
+  const workspaceId = activeTenant?.id;
+  useEffect(() => {
+    let current = true;
+    setChunks([]);
     setChunksError(null);
-    api
-      .listKnowledge(activeTenant.id)
-      .then((list) => {
-        setChunks(list);
-        setChunksError(null);
-      })
-      .catch((err) => {
-        setChunks([]);
-        setChunksError(err instanceof ApiError ? err.message : "Could not load saved entries.");
-      });
-    setIntakeRules(activeTenant.service_intake_rules ?? []);
-    api
-      .getIntakeRules(activeTenant.id)
-      .then((res) => setIntakeRules(res.rules))
-      .catch(() => {});
-    const initialCap = activeTenant.capacity ?? 1;
-    setServices(activeTenant.service_catalog ?? []);
-    setCapacity(initialCap);
-    setCapacityText(String(initialCap));
-    api
-      .getServices(activeTenant.id)
-      .then((res) => {
-        setServices(res.services);
-        setCapacity(res.capacity);
-        setCapacityText(String(res.capacity));
-      })
-      .catch(() => {});
-  }, [activeTenant]);
+    if (workspaceId) {
+      api.listKnowledge(workspaceId)
+        .then((list) => { if (current) setChunks(list); })
+        .catch((err) => {
+          if (current) setChunksError(err instanceof ApiError ? err.message : "Could not load saved entries.");
+        });
+    }
+    return () => { current = false; };
+  }, [workspaceId]);
 
   const handleSelectExisting = (tenantId: string) => {
     const found = existingTenants.find((t) => t.id === tenantId) ?? null;
-    setActiveTenant(found);
+    openWorkspace(found);
     setError(null);
     setNotice(found ? `Loaded workspace for ${found.business_name}.` : null);
     if (found) setStep(2);
@@ -381,7 +379,7 @@ export default function OnboardingPage() {
       setConfirmPassword("");
       setInitialStaff([]);
       setInvitedStaffResults(invited_staff ?? []);
-      setActiveTenant(created);
+      openWorkspace(created);
       setExistingTenants((prev) => [created, ...prev]);
       setNotice(`Workspace created for ${created.business_name} (7-day trial, Draft Mode).`);
       setStep(2);

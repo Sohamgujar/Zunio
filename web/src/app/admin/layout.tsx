@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
+import { useSessionContext } from "@/components/SessionProvider";
 import { ErrorBox } from "@/components/admin";
 import { api, ApiError } from "@/lib/api";
 
@@ -46,13 +47,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     probe();
   }, [isLogin, probe]);
 
-  async function logout() {
-    try {
-      await api.logout();
-    } finally {
-      router.replace("/admin/login");
-    }
-  }
+  const { logout } = useSessionContext();
 
   if (isLogin) return <>{children}</>;
 
