@@ -2,18 +2,35 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { BrandLogo } from "@/components/brand/BrandMark";
 import { SITE } from "@/lib/site";
 
-const NAV_LINKS = [
-  { href: "/", label: "Home" },
-  { href: "/pricing", label: "Pricing" },
-  { href: "/onboarding", label: "Business Setup" },
-];
-
-const LEGAL_LINKS = [
-  { href: "/privacy", label: "Privacy" },
-  { href: "/terms", label: "Terms" },
-  { href: "/data-deletion", label: "Data Deletion" },
+const COLUMNS = [
+  {
+    title: "Product",
+    links: [
+      { href: "/#how-it-works", label: "How it works" },
+      { href: "/#features", label: "Features" },
+      { href: "/#trust", label: "Security" },
+      { href: "/pricing", label: "Pricing" },
+      { href: "/#faq", label: "FAQ" },
+    ],
+  },
+  {
+    title: "Get started",
+    links: [
+      { href: "/onboarding", label: "Start 7-day trial" },
+      { href: "/login", label: "Log in" },
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      { href: "/privacy", label: "Privacy Policy" },
+      { href: "/terms", label: "Terms of Service" },
+      { href: "/data-deletion", label: "Data deletion" },
+    ],
+  },
 ];
 
 export function SiteFooter() {
@@ -29,77 +46,70 @@ export function SiteFooter() {
     return null;
 
   return (
-    <footer className="border-t border-[#E6DFD5] bg-[#F2EEE7]/70">
-      <div className="mx-auto max-w-6xl px-5 py-7 sm:px-8">
-        <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-          <div className="flex items-start gap-3">
-            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1B4332] text-white shadow-2xs">
-              <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path
-                  d="M10 2.5C6.5 2.5 3.5 5.5 3.5 9c0 4.5 6.5 8.5 6.5 8.5s6.5-4 6.5-8.5c0-3.5-3-6.5-6.5-6.5z"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <circle cx="10" cy="9" r="2.2" fill="currentColor" stroke="none" />
-              </svg>
-            </span>
-            <div>
-              <span className="font-display block text-sm font-semibold tracking-tight text-[#1F1C18]">
-                {SITE.productName}
-              </span>
-              <p className="mt-0.5 text-xs text-[#6B645C]">
-                Instant verified answers and 24/7 bookings for local businesses.
-              </p>
-            </div>
+    <footer className="border-t border-[#E6DFD5] bg-[#F2EEE7]">
+      <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8">
+        <div className="grid gap-10 lg:grid-cols-[1.4fr_2fr]">
+          <div>
+            <Link href="/" aria-label="ZeroLeak home" className="inline-flex items-center">
+              <BrandLogo height={32} />
+            </Link>
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-[#6B645C]">
+              The AI front desk for local businesses: instant answers from your own rate card, and bookings around
+              the clock.
+            </p>
+            <dl className="mt-6 space-y-1.5 text-sm text-[#3D3832]">
+              <div>
+                <dt className="text-[#7D756B]">Registered office</dt>
+                <dd>{SITE.address}</dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="text-[#7D756B]">Udyam registration</dt>
+                <dd>{SITE.udyamNumber}</dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="text-[#7D756B]">Email</dt>
+                <dd>
+                  <a href={`mailto:${SITE.supportEmail}`} className="hover:text-[#1B4332] hover:underline">
+                    {SITE.supportEmail}
+                  </a>
+                </dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="text-[#7D756B]">Phone</dt>
+                <dd>
+                  <a href={`tel:${SITE.supportPhone.replace(/\s+/g, "")}`} className="hover:text-[#1B4332] hover:underline">
+                    {SITE.supportPhone}
+                  </a>
+                </dd>
+              </div>
+            </dl>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#6B645C]">
-            <nav aria-label="Product" className="flex flex-wrap items-center gap-1">
-              {NAV_LINKS.map((l) => (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  className="inline-flex min-h-9 items-center rounded-full px-2.5 py-1 font-medium transition-colors hover:bg-[#E8E2D7]/70 hover:text-[#1F1C18]"
-                >
-                  {l.label}
-                </Link>
-              ))}
-            </nav>
-            <span aria-hidden="true" className="hidden h-3.5 w-px bg-[#DFD7CA] sm:inline-block" />
-            <nav aria-label="Legal" className="flex flex-wrap items-center gap-1">
-              {LEGAL_LINKS.map((l) => (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  className="inline-flex min-h-9 items-center rounded-full px-2.5 py-1 transition-colors hover:bg-[#E8E2D7]/70 hover:text-[#1F1C18]"
-                >
-                  {l.label}
-                </Link>
-              ))}
-            </nav>
+          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+            {COLUMNS.map((col) => (
+              <nav key={col.title} aria-label={col.title}>
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#7D756B]">{col.title}</p>
+                <ul className="mt-4 space-y-2.5">
+                  {col.links.map((l) => (
+                    <li key={l.href}>
+                      <Link href={l.href} className="text-sm text-[#3D3832] transition-colors hover:text-[#1B4332]">
+                        {l.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
           </div>
         </div>
 
-        <div className="mt-5 flex flex-col gap-2 border-t border-[#E6DFD5]/80 pt-4 text-[11px] text-[#7D756B]">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p>
-              © {new Date().getFullYear()} {SITE.legalName}. All rights reserved. · Udyam Reg:{" "}
-              {SITE.udyamNumber}
-            </p>
-            <p className="flex flex-wrap items-center gap-x-2">
-              <a href={`mailto:${SITE.supportEmail}`} className="hover:text-[#1F1C18] hover:underline">
-                {SITE.supportEmail}
-              </a>
-              <span aria-hidden="true">·</span>
-              <a
-                href={`tel:${SITE.supportPhone.replace(/\s+/g, "")}`}
-                className="hover:text-[#1F1C18] hover:underline"
-              >
-                {SITE.supportPhone}
-              </a>
-            </p>
-          </div>
-          <p>Registered Office: {SITE.address}</p>
+        <div className="mt-12 flex flex-col gap-2 border-t border-[#E0D8CC] pt-6 text-xs text-[#7D756B] sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            © {new Date().getFullYear()} {SITE.legalName}. All rights reserved.
+          </p>
+          <p>
+            Grievance officer: {SITE.grievanceOfficer} · {SITE.jurisdiction}
+          </p>
         </div>
       </div>
     </footer>

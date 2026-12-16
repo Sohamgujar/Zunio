@@ -1,5 +1,6 @@
 "use client";
 
+import { BrandMark } from "@/components/brand/BrandMark";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -58,14 +59,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E6DFD5] pb-5">
         <div className="flex items-center gap-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1B4332] text-white shadow-xs">
-            <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <path
-                d="M10 2.5C6.5 2.5 3.5 5.5 3.5 9c0 4.5 6.5 8.5 6.5 8.5s6.5-4 6.5-8.5c0-3.5-3-6.5-6.5-6.5z"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <circle cx="10" cy="9" r="2.2" fill="currentColor" stroke="none" />
-            </svg>
+            <BrandMark tone="reverse" className="h-5 w-5" />
           </span>
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-wider text-[#C25934]">

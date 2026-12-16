@@ -1,47 +1,47 @@
-"use client";
-
-import { motion, useReducedMotion, useScroll, useSpring } from "motion/react";
-import { useRef } from "react";
+import SectionHeader from "./SectionHeader";
+import { Icon } from "./Icons";
+import Reveal from "./Reveal";
 
 const STEPS = [
-  { t: "Add your rate card & hours", d: "Paste or upload once. Every price the AI quotes comes from here." },
-  { t: "Share your booking link", d: "Put the QR at the counter and the link in your Instagram bio." },
-  { t: "Wake up to confirmed visits", d: "Customers get instant answers; you approve edge cases from the inbox." },
+  {
+    icon: Icon.upload,
+    t: "Add your rate card and hours",
+    d: "Paste or upload your prices, services and timings once. Every price ZeroLeak quotes comes from here.",
+  },
+  {
+    icon: Icon.qr,
+    t: "Share your booking link",
+    d: "Put the QR standee at your counter, the link in your Instagram bio, or the chat widget on your website.",
+  },
+  {
+    icon: Icon.calendar,
+    t: "Get confirmed bookings",
+    d: "Customers get instant answers and pick a slot. You see every chat and booking in one inbox.",
+  },
 ];
 
 export default function HowItWorks() {
-  const reduce = useReducedMotion();
-  const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 80%", "end 60%"] });
-  const scaleY = useSpring(scrollYProgress, { stiffness: 90, damping: 20 });
-
   return (
-    <section id="how-it-works" className="mx-auto max-w-5xl overflow-x-clip px-5 py-12 sm:px-8 sm:py-20">
-      <h2 className="font-display text-3xl font-semibold text-[#1F1C18]">How it works</h2>
-      <div ref={ref} className="relative mt-10 pl-10">
-        <div className="absolute bottom-2 left-3 top-2 w-0.5 bg-[#E2D9CE]" />
-        <motion.div
-          className="absolute bottom-2 left-3 top-2 w-0.5 origin-top bg-[#1B4332]"
-          style={{ scaleY: reduce ? 1 : scaleY }}
-        />
-        <ol className="space-y-10">
-          {STEPS.map((s, i) => (
-            <motion.li
-              key={s.t}
-              initial={reduce ? false : { opacity: 0, x: 24 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, amount: "some" }}
-              className="relative card-elevated rounded-2xl p-5"
-            >
-              <span className="absolute -left-10 top-5 flex h-7 w-7 items-center justify-center rounded-full bg-[#1B4332] text-xs font-semibold text-white">
-                {i + 1}
+    <section id="how-it-works" className="scroll-mt-24 mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-24">
+      <SectionHeader
+        eyebrow="How it works"
+        title="Live in three simple steps"
+        description="No technical setup and no new phone number to learn. You can be taking bookings the same day."
+      />
+      <ol className="mt-12 grid gap-5 md:grid-cols-3">
+        {STEPS.map((s, i) => (
+          <Reveal as="li" key={s.t} delay={i * 0.1} className="card-elevated relative rounded-2xl p-6">
+            <div className="flex items-center justify-between">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#EEF6F0] text-[#1B4332]">
+                {s.icon("h-5 w-5")}
               </span>
-              <h3 className="text-sm font-semibold text-[#1F1C18]">{s.t}</h3>
-              <p className="mt-1 text-xs leading-relaxed text-[#6B645C]">{s.d}</p>
-            </motion.li>
-          ))}
-        </ol>
-      </div>
+              <span className="font-display text-sm font-semibold text-[#B8AEA0]">Step {i + 1}</span>
+            </div>
+            <h3 className="mt-5 text-lg font-semibold text-[#1F1C18]">{s.t}</h3>
+            <p className="mt-2 text-[15px] leading-relaxed text-[#6B645C]">{s.d}</p>
+          </Reveal>
+        ))}
+      </ol>
     </section>
   );
 }

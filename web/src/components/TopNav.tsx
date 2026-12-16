@@ -5,23 +5,9 @@ import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 
 import { useState } from "react";
+import { BrandLogo } from "@/components/brand/BrandMark";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/useSession";
-
-function BrandMark() {
-  return (
-    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#1B4332] text-white shadow-xs transition-transform duration-150 group-hover:scale-[1.03]">
-      <svg className="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8">
-        <path
-          d="M10 2.5C6.5 2.5 3.5 5.5 3.5 9c0 4.5 6.5 8.5 6.5 8.5s6.5-4 6.5-8.5c0-3.5-3-6.5-6.5-6.5z"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="10" cy="9" r="2.2" fill="currentColor" stroke="none" />
-      </svg>
-    </span>
-  );
-}
 
 const AUTH_NAV_ITEMS = [
   { href: "/dashboard", label: "Inbox & Bookings", mobileLabel: "Inbox" },
@@ -33,9 +19,11 @@ const RECEPTIONIST_NAV_ITEMS = [
 ];
 
 const PUBLIC_NAV_ITEMS = [
-  { href: "/", label: "Home", mobileLabel: "Home" },
-  { href: "/pricing", label: "Pricing", mobileLabel: "Pricing" },
   { href: "/#how-it-works", label: "How it works", mobileLabel: "How it works" },
+  { href: "/#features", label: "Features", mobileLabel: "Features" },
+  { href: "/#trust", label: "Security", mobileLabel: "Security" },
+  { href: "/pricing", label: "Pricing", mobileLabel: "Pricing" },
+  { href: "/#faq", label: "FAQ", mobileLabel: "FAQ" },
 ];
 
 export function TopNav() {
@@ -108,13 +96,8 @@ function TopNavBar({ pathname }: { pathname: string }) {
       ) : null}
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
         {/* Left: Brand */}
-        <Link href="/" className="group inline-flex min-h-11 shrink-0 items-center gap-2.5">
-          <BrandMark />
-          <div className="leading-tight">
-            <span className="font-display block text-[17px] font-semibold tracking-tight text-[#1F1C18]">
-              ZeroLeak
-            </span>
-          </div>
+        <Link href="/" aria-label="ZeroLeak home" className="group inline-flex min-h-11 shrink-0 items-center">
+          <BrandLogo height={30} />
         </Link>
 
         {/* Center: Floating Pill Navigation */}
@@ -179,7 +162,7 @@ function TopNavBar({ pathname }: { pathname: string }) {
                 href="/onboarding"
                 className="inline-flex min-h-10 items-center rounded-full bg-[#1B4332] px-4 py-1.5 text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#143326] active:scale-[0.98]"
               >
-                + Add Business
+                Start trial
               </Link>
             </>
           )}
@@ -198,7 +181,7 @@ function TopNavBar({ pathname }: { pathname: string }) {
       {/* Mobile Pill Bar */}
       <nav
         aria-label="Mobile Primary"
-        className="flex items-center justify-between gap-1 border-t border-[#EAE3D9] px-3 py-1.5 md:hidden"
+        className="flex items-center justify-between gap-1 overflow-x-auto border-t border-[#EAE3D9] px-3 py-1.5 md:hidden"
       >
         {navItems.map((item) => {
           const active = isActive(item.href);
@@ -207,7 +190,7 @@ function TopNavBar({ pathname }: { pathname: string }) {
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`inline-flex min-h-10 flex-1 items-center justify-center rounded-full px-2 py-1.5 text-center text-xs font-medium transition-colors ${
+              className={`inline-flex min-h-10 flex-1 items-center justify-center whitespace-nowrap rounded-full px-2.5 py-1.5 text-center text-xs font-medium transition-colors ${
                 active ? "bg-[#1B4332] text-white" : "text-[#5C554D] hover:bg-white/70"
               }`}
             >
