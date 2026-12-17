@@ -10,7 +10,7 @@ from collections import deque
 from datetime import UTC, datetime
 
 from fastapi import HTTPException, Request, status
-from sqlalchemy import BigInteger, cast, func, select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
@@ -116,8 +116,14 @@ async def check_monthly_token_cap(
     *,
     tenant: Tenant,
 ) -> tuple[bool, int, int]:
-    """Return `(within_cap, used_tokens, cap)` for the current UTC calendar month."""
+    """Return ``(within_cap, used_tokens, allowance)`` for the business's current quota period.
+
+    Reads the hard-enforcement ledger (``tenant_token_quotas``), so this pre-check and the
+    per-call reservation in the LLM client always agree. ``used`` includes in-flight
+    reservations; ``allowance`` includes manual admin adjustments.
+    """
     from app.services.billing import is_unlimited_account
+    from app.services.token_quota import get_status
 
     if is_unlimited_account(tenant):
         return True, 0, 0
@@ -126,27 +132,11 @@ async def check_monthly_token_cap(
     if cap <= 0:
         return True, 0, cap
 
-    now = datetime.now(UTC)
-    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    total_expr = func.coalesce(
-        cast(Message.token_usage["total_tokens"].astext, BigInteger),
-        func.coalesce(
-            cast(Message.token_usage["prompt_tokens"].astext, BigInteger),
-            cast(Message.token_usage["input_tokens"].astext, BigInteger),
-            0,
-        )
-        + func.coalesce(
-            cast(Message.token_usage["completion_tokens"].astext, BigInteger),
-            cast(Message.token_usage["output_tokens"].astext, BigInteger),
-            0,
-        ),
-    )
-    stmt = select(func.coalesce(func.sum(total_expr), 0)).where(
-        Message.tenant_id == tenant.id,
-        Message.created_at >= month_start,
-    )
-    used = int((await db.execute(stmt)).scalar_one() or 0)
-    return used < cap, used, cap
+    status = await get_status(tenant.id)
+    if status is None:
+        return True, 0, cap
+    used = status.consumed + status.reserved
+    return status.within_quota, used, status.allowance
 
 
 # Messages written by these senders do not consume the owner's AI-reply allowance.
@@ -242,6 +232,9 @@ async def enforce_chat_guardrails(
     )
     within_cap, used, cap = await check_monthly_token_cap(db, tenant=tenant)
     if not within_cap:
+        from app.services.token_quota import record_block
+
+        await record_block(tenant.id)
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail=(

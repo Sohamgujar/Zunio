@@ -59,6 +59,11 @@ def usage_context(
         _ctx.reset(token)
 
 
+def current_tenant_id() -> uuid.UUID | None:
+    """Business the current call is attributed to, if any."""
+    return _ctx.get().tenant_id
+
+
 _background: set[asyncio.Task] = set()
 
 
@@ -85,6 +90,7 @@ async def record_usage(
     tenant_id: uuid.UUID | None = None,
     lead_id: uuid.UUID | None = None,
     agent_name: str | None = None,
+    api_key_id: uuid.UUID | None = None,
 ) -> None:
     """Persist one usage event. Never raises."""
     try:
@@ -112,6 +118,7 @@ async def record_usage(
             success=success,
             error=(error[:500] if error else None),
             latency_ms=latency_ms,
+            api_key_id=api_key_id,
         )
         task = asyncio.create_task(_persist_event(event))
         _background.add(task)

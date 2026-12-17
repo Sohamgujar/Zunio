@@ -643,6 +643,15 @@ export class ApiError extends Error {
 }
 
 // ---- Founder admin console ----
+/** Query string from an object, skipping undefined/null/empty values. */
+function buildQuery(params: object): string {
+  const out = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v === undefined || v === null || v === "") continue;
+    out.set(k, String(v));
+  }
+  return out.toString();
+}
 export interface AdminCostRow {
   key: string;
   label?: string | null;
@@ -685,44 +694,289 @@ export interface AdminTenantDetail extends AdminTenantSummary {
   knowledge_chunks: number;
   token_cap_used_pct: number;
 }
-export interface AdminUsageRow {
+export type AdminRange = "today" | "7d" | "30d" | "this_month" | "last_month" | "custom";
+export interface AdminRangeQuery {
+  range: AdminRange;
+  from?: string;
+  to?: string;
+}
+export interface AdminQuotaRow {
   id: string;
   business_name: string;
   owner_email: string;
   plan_tier: string;
+  plan_label: string;
   plan_status: string;
   is_suspended: boolean;
   unlimited: boolean;
-  prompt_tokens: number;
-  completion_tokens: number;
-  total_tokens: number;
-  token_cap: number;
-  token_cap_pct: number | null;
+  period_start: string;
+  period_end: string;
+  period_source: "billing_cycle" | "calendar_month";
+  allocated_tokens: number;
+  adjusted_tokens: number;
+  allowance_tokens: number;
+  consumed_tokens: number;
+  reserved_tokens: number;
+  remaining_tokens: number | null;
+  used_pct: number | null;
+  warning: 75 | 90 | 100 | null;
+  blocked_requests: number;
+  input_tokens: number;
+  output_tokens: number;
   ai_calls: number;
-  ai_replies: number;
-  reply_limit: number;
-  reply_limit_pct: number | null;
+  failed_calls: number;
   cost_usd: number;
   cost_inr: number;
-  daily_tokens: number[];
+  cost_is_estimate: boolean;
+  subscription_started_at: string | null;
+  renews_or_expires_at: string | null;
+  created_at: string | null;
 }
-export interface AdminPlanUsage {
-  plan_tier: string;
+export interface AdminTokenUsagePage {
+  totals: {
+    businesses: number;
+    consumed_tokens: number;
+    reserved_tokens: number;
+    allowance_tokens: number;
+    remaining_tokens: number;
+    unlimited_businesses: number;
+    warn_75: number;
+    warn_90: number;
+    at_limit: number;
+    blocked_requests: number;
+  };
+  by_plan: { plan_tier: string; plan_label: string; businesses: number; consumed_tokens: number; avg_tokens: number; cost_usd: number }[];
+  total: number;
+  page: number;
+  page_size: number;
+  rows: AdminQuotaRow[];
+}
+export interface AdminTokenUsageQuery {
+  search?: string;
+  plan?: string;
+  warning?: "any" | "75" | "90" | "100";
+  sort?: string;
+  page?: number;
+  page_size?: number;
+}
+export interface AdminBucket {
+  key: string;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  requests: number;
+  failed: number;
+  cost_usd: number;
+}
+export interface AdminGlobalUsage {
+  range_start: string;
+  range_end: string;
+  customer_input_tokens: number;
+  customer_output_tokens: number;
+  customer_total_tokens: number;
+  unattributed_total_tokens: number;
+  provider_reported_input_tokens: number;
+  provider_reported_output_tokens: number;
+  provider_reported_total_tokens: number;
+  provider_billing_verified: boolean;
+  allocated_unconsumed_tokens: number;
+  unlimited_businesses: number;
+  tokens_today: number;
+  tokens_this_month: number;
+  requests: number;
+  successful_requests: number;
+  failed_requests: number;
+  avg_tokens_per_request: number;
+  estimated_cost_usd: number;
+  estimated_cost_inr: number;
+  cost_is_estimate: boolean;
+  claude_requests: number;
+  providers: AdminBucket[];
+  models: AdminBucket[];
+  daily: AdminBucket[];
+}
+export interface AdminMaskedKey {
+  id: string;
+  provider: string;
+  label: string;
+  environment: string;
+  masked: string;
+  fingerprint: string;
+  status: "enabled" | "disabled" | "rotated";
+  tenant_id: string | null;
+  business_name: string | null;
+  allowed_models: string[];
+  last_used_at: string | null;
+  created_at: string;
+  requests: number;
+  total_tokens: number;
+  cost_usd: number;
+}
+export interface AdminMonthPoint {
+  month: string;
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  requests: number;
+  cost_usd: number;
+}
+export interface AdminBillingRow {
+  id: string;
+  provider: string;
+  event_type: string;
+  plan_tier: string | null;
+  amount_minor: number | null;
+  currency: string | null;
+  period_start: string | null;
+  period_end: string | null;
+  is_payment: boolean;
+  created_at: string;
+}
+export interface AdminAdjustmentRow {
+  id: string;
+  tenant_id: string;
+  business_name: string | null;
+  period_start: string;
+  kind: string;
+  delta_tokens: number;
+  reason: string | null;
+  admin_email: string;
+  created_at: string;
+}
+export interface AdminPlanInfo {
+  tier: string;
+  label: string;
+  price_inr: number;
+  price_usd: number;
+  monthly_token_allocation: number;
+  monthly_reply_limit: number;
+}
+export interface AdminPlanRow extends AdminPlanInfo {
   businesses: number;
-  total_tokens: number;
-  avg_tokens: number;
-  ai_replies: number;
-  cost_usd: number;
-  cost_inr: number;
 }
-export interface AdminUsage {
-  month_start: string;
-  days: string[];
-  total_tokens: number;
-  total_cost_usd: number;
-  total_cost_inr: number;
-  by_plan: AdminPlanUsage[];
-  businesses: AdminUsageRow[];
+export interface AdminBusinessProfile {
+  quota: AdminQuotaRow;
+  owner_name: string;
+  business_category: string;
+  business_type: string;
+  timezone: string;
+  billing_provider: string | null;
+  plan: AdminPlanInfo | null;
+  trial_ends_at: string | null;
+  current_period_start: string | null;
+  current_period_end: string | null;
+  days_until_renewal: number | null;
+  ai_replies_limit: number;
+  whatsapp_connected: boolean;
+  suspended_reason: string | null;
+  mrr_estimate_usd: number;
+  mrr_estimate_inr: number;
+  keys: AdminMaskedKey[];
+  platform_default_providers: string[];
+  models: AdminBucket[];
+  monthly: AdminMonthPoint[];
+  billing: AdminBillingRow[];
+  adjustments: AdminAdjustmentRow[];
+}
+export interface AdminRequestLogRow {
+  id: string;
+  tenant_id: string | null;
+  business_name: string | null;
+  kind: string;
+  provider: string;
+  model: string | null;
+  agent_name: string | null;
+  input_tokens: number;
+  output_tokens: number;
+  cost_usd: number;
+  success: boolean;
+  error: string | null;
+  latency_ms: number | null;
+  api_key_id: string | null;
+  created_at: string;
+}
+export interface AdminRequestLogPage {
+  total: number;
+  page: number;
+  page_size: number;
+  rows: AdminRequestLogRow[];
+}
+export interface AdminLogQuery extends AdminRangeQuery {
+  tenant_id?: string;
+  provider?: string;
+  kind?: string;
+  success?: boolean;
+  page?: number;
+  page_size?: number;
+}
+export interface AdminPerformanceRow {
+  id: string;
+  business_name: string;
+  plan_label: string;
+  plan_status: string;
+  revenue_usd: number;
+  revenue_inr: number;
+  revenue_source: "recorded" | "estimated" | "none";
+  api_cost_usd: number;
+  api_cost_inr: number;
+  profit_usd: number;
+  profit_inr: number;
+  margin_pct: number | null;
+  consumed_tokens: number;
+  utilization_pct: number | null;
+  payments: number;
+  failed_payments: number;
+}
+export interface AdminPerformance {
+  range_start: string;
+  range_end: string;
+  total_businesses: number;
+  active_businesses: number;
+  trial_businesses: number;
+  expired_or_cancelled: number;
+  approaching_expiry: { id: string; business_name: string; plan_status: string; expires_at: string }[];
+  renewal_success_rate: number | null;
+  renewal_payments: number;
+  renewal_failures: number;
+  recorded_revenue_usd: number;
+  estimated_revenue_usd: number;
+  api_cost_usd: number;
+  cost_is_estimate: boolean;
+  profitable: number;
+  at_loss: number;
+  rows: AdminPerformanceRow[];
+  monthly: { month: string; recorded_revenue_usd: number; api_cost_usd: number }[];
+}
+export interface AdminKeyOverview {
+  platform_keys: { provider: string; configured: boolean; masked: string | null; models: string[]; in_fallback_order: boolean }[];
+  keys: AdminMaskedKey[];
+}
+export interface AdminKeyCreate {
+  provider: "gemini" | "groq" | "openrouter";
+  label: string;
+  environment: "production" | "staging" | "development";
+  secret: string;
+  tenant_id?: string | null;
+  allowed_models?: string[];
+}
+export interface AdminKeyPatch {
+  label?: string;
+  status?: "enabled" | "disabled";
+  tenant_id?: string;
+  unassign?: boolean;
+  allowed_models?: string[];
+}
+export interface AdminSettings {
+  llm_fallback_order: string[];
+  models: Record<string, string[]>;
+  max_output_tokens: Record<string, number>;
+  llm_prices_per_million: Record<string, [number, number]>;
+  fallback_price_per_million: [number, number];
+  embedding_usd_per_million: number;
+  usd_to_inr_rate: number;
+  warning_thresholds: number[];
+  quota_period_rule: string;
+  reservation_rule: string;
 }
 export interface AdminLeadRow {
   id: string;
@@ -1144,7 +1398,35 @@ export const api = {
     return request<AdminCostRow[]>(`/api/admin/costs?${qs.toString()}`);
   },
   adminTenants: () => request<AdminTenantSummary[]>("/api/admin/tenants?limit=500"),
-  adminUsage: () => request<AdminUsage>("/api/admin/usage"),
+  adminTokenUsage: (q: AdminTokenUsageQuery = {}) =>
+    request<AdminTokenUsagePage>(`/api/admin/token-usage?${buildQuery(q)}`),
+  adminAdjustQuota: (id: string, delta_tokens: number, reason: string) =>
+    request<AdminQuotaRow>(`/api/admin/tenants/${id}/quota/adjust`, {
+      method: "POST",
+      body: JSON.stringify({ delta_tokens, reason }),
+    }),
+  adminAdjustments: (tenantId?: string) =>
+    request<AdminAdjustmentRow[]>(`/api/admin/quota/adjustments?${buildQuery({ tenant_id: tenantId })}`),
+  adminGlobalUsage: (q: AdminRangeQuery) => request<AdminGlobalUsage>(`/api/admin/usage/global?${buildQuery(q)}`),
+  adminProfile: (id: string) => request<AdminBusinessProfile>(`/api/admin/tenants/${id}/profile`),
+  adminExtend: (id: string, days: number, reason: string) =>
+    request<AdminBusinessProfile>(`/api/admin/tenants/${id}/extend`, {
+      method: "POST",
+      body: JSON.stringify({ days, reason }),
+    }),
+  adminLogs: (q: AdminLogQuery) => request<AdminRequestLogPage>(`/api/admin/usage/logs?${buildQuery(q)}`),
+  adminPerformance: (q: AdminRangeQuery) => request<AdminPerformance>(`/api/admin/performance?${buildQuery(q)}`),
+  adminPlans: () => request<AdminPlanRow[]>("/api/admin/plans"),
+  adminPatchPlanConfig: (tier: string, patch: { label?: string; monthly_token_allocation?: number }) =>
+    request<AdminPlanRow[]>(`/api/admin/plans/${tier}`, { method: "PATCH", body: JSON.stringify(patch) }),
+  adminKeys: () => request<AdminKeyOverview>("/api/admin/keys"),
+  adminCreateKey: (body: AdminKeyCreate) =>
+    request<AdminMaskedKey>("/api/admin/keys", { method: "POST", body: JSON.stringify(body) }),
+  adminPatchKey: (id: string, patch: AdminKeyPatch) =>
+    request<AdminMaskedKey>(`/api/admin/keys/${id}`, { method: "PATCH", body: JSON.stringify(patch) }),
+  adminRotateKey: (id: string, secret: string) =>
+    request<AdminMaskedKey>(`/api/admin/keys/${id}/rotate`, { method: "POST", body: JSON.stringify({ secret }) }),
+  adminSettings: () => request<AdminSettings>("/api/admin/settings"),
   adminTenant: (id: string) => request<AdminTenantDetail>(`/api/admin/tenants/${id}`),
   adminLeads: (id: string) => request<AdminLeadRow[]>(`/api/admin/tenants/${id}/leads`),
   adminChat: (id: string, leadId: string) =>

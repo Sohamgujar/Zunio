@@ -59,6 +59,11 @@ def main() -> int:
     now = datetime.now(UTC)
 
     with psycopg.connect(db_url) as conn, conn.cursor() as cur:
+        cur.execute(
+            "DELETE FROM billing_events WHERE tenant_id IN"
+            " (SELECT id FROM tenants WHERE owner_email LIKE %s)",
+            (f"%{DEMO_DOMAIN}",),
+        )
         cur.execute("DELETE FROM tenants WHERE owner_email LIKE %s", (f"%{DEMO_DOMAIN}",))
         cur.execute("DELETE FROM usage_events WHERE tenant_id IS NULL")
         cur.execute("DELETE FROM admin_audit_log WHERE admin_email LIKE '%zeroleak.test'")
@@ -86,6 +91,31 @@ def main() -> int:
                 ),
             )
             tenant_id = cur.fetchone()[0]
+
+            if status in ("active", "past_due"):
+                # A billing cycle and payment history, as Razorpay webhooks would record them.
+                cycle_start = now - timedelta(days=rng.randint(3, 25))
+                cycle_end = cycle_start + timedelta(days=30)
+                cur.execute(
+                    "UPDATE tenants SET subscription_started_at = %s, current_period_start = %s,"
+                    " current_period_end = %s, billing_provider = 'razorpay' WHERE id = %s",
+                    (cycle_start - timedelta(days=60), cycle_start, cycle_end, tenant_id),
+                )
+                price_paise = {"starter": 249900, "growth": 499900, "pro": 499900}[tier]
+                for k in range(3):
+                    start_k = cycle_start - timedelta(days=30 * k)
+                    failed = status == "past_due" and k == 0
+                    cur.execute(
+                        "INSERT INTO billing_events (tenant_id, provider, event_type, plan_tier,"
+                        " amount_minor, currency, period_start, period_end, is_payment, created_at)"
+                        " VALUES (%s,'razorpay',%s,%s,%s,'INR',%s,%s,%s,%s)",
+                        (
+                            tenant_id,
+                            "subscription.pending" if failed else "subscription.charged",
+                            tier, None if failed else price_paise, start_k,
+                            start_k + timedelta(days=30), not failed, start_k,
+                        ),
+                    )
 
             for _ in range(rng.randint(4, 14)):
                 state = rng.choice(STATES)

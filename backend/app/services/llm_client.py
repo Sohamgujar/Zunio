@@ -13,6 +13,7 @@ import json
 import logging
 import re
 import time
+import uuid
 from dataclasses import dataclass, field
 from typing import Generic, Literal, TypeVar
 
@@ -22,7 +23,9 @@ from google.genai import types
 from pydantic import BaseModel
 
 from app.core.config import Settings, get_settings
-from app.services.usage import record_usage
+from app.services.provider_keys import ResolvedKey, env_key_for, mark_used, resolve_for_tenant
+from app.services.token_quota import estimate_tokens, token_reservation
+from app.services.usage import current_tenant_id, record_usage
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +56,7 @@ class LLMResult(Generic[T]):
     provider: str
     model: str
     token_usage: dict[str, int] = field(default_factory=dict)
+    api_key_id: uuid.UUID | None = None
 
 
 def _strip_json_fences(raw: str) -> str:
@@ -99,15 +103,24 @@ class MultiProviderLLMClient:
 
     def __init__(self, settings: Settings | None = None) -> None:
         self.settings = settings or get_settings()
-        self._gemini_client: genai.Client | None = None
+        # One client per key: the platform key, or a key assigned to a business.
+        self._gemini_clients: dict[str, genai.Client] = {}
 
-    def _get_gemini_client(self) -> genai.Client:
-        if self._gemini_client is None:
-            self._gemini_client = genai.Client(
-                api_key=self.settings.gemini_api_key,
-                http_options=types.HttpOptions(timeout=12000),
-            )
-        return self._gemini_client
+    def _get_gemini_client(self, api_key: str | None = None) -> genai.Client:
+        key = api_key or self.settings.gemini_api_key
+        client = self._gemini_clients.get(key)
+        if client is None:
+            client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=12000))
+            self._gemini_clients[key] = client
+        return client
+
+    def max_output_tokens(self) -> int:
+        """Largest reply any provider in the chain may produce (bounds the quota reservation)."""
+        return max(
+            self.settings.gemini_max_output_tokens,
+            self.settings.groq_max_tokens,
+            self.settings.openrouter_max_tokens,
+        )
 
     def _model_for(self, provider: str, tier: ModelTier) -> str:
         if provider == "gemini":
@@ -138,14 +151,16 @@ class MultiProviderLLMClient:
         user_prompt: str,
         response_schema: type[T],
         temperature: float,
+        api_key: str | None = None,
     ) -> LLMResult[T]:
-        client = self._get_gemini_client()
+        client = self._get_gemini_client(api_key)
         response = client.models.generate_content(
             model=model,
             contents=user_prompt,
             config=types.GenerateContentConfig(
                 system_instruction=system_prompt,
                 temperature=temperature,
+                max_output_tokens=self.settings.gemini_max_output_tokens,
                 response_mime_type="application/json",
                 response_schema=response_schema,
             ),
@@ -287,14 +302,50 @@ class MultiProviderLLMClient:
         response_schema: type[T],
         temperature: float,
     ) -> LLMResult[T]:
+        resolved = await resolve_for_tenant(current_tenant_id(), provider)
+        result = await self._invoke_provider_with_key(
+            provider=provider,
+            tier=tier,
+            resolved=resolved,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            response_schema=response_schema,
+            temperature=temperature,
+        )
+        if resolved is not None:
+            result.api_key_id = resolved.key_id
+        return result
+
+    @staticmethod
+    def _allowed(candidates: list[str], resolved: ResolvedKey | None) -> list[str]:
+        """Restrict models to the ones a business-assigned key allows (if it lists any)."""
+        if resolved is None or not resolved.allowed_models:
+            return candidates
+        return [m for m in candidates if m in resolved.allowed_models] or list(
+            resolved.allowed_models
+        )
+
+    async def _invoke_provider_with_key(
+        self,
+        *,
+        provider: str,
+        tier: ModelTier,
+        resolved: ResolvedKey | None,
+        system_prompt: str,
+        user_prompt: str,
+        response_schema: type[T],
+        temperature: float,
+    ) -> LLMResult[T]:
         model = self._model_for(provider, tier)
+        api_key = resolved.secret if resolved is not None else env_key_for(provider, self.settings)
 
         if provider == "gemini":
-            if not _is_configured(self.settings.gemini_api_key):
+            if not _is_configured(api_key):
                 raise LLMProviderError("gemini", "GEMINI_API_KEY not configured.")
             candidate_models = [model]
             if tier == "reasoning" and self.settings.gemini_fast_model != model:
                 candidate_models.append(self.settings.gemini_fast_model)
+            candidate_models = self._allowed(candidate_models, resolved)
             last_exc: Exception | None = None
             for idx, candidate in enumerate(candidate_models):
                 try:
@@ -305,6 +356,7 @@ class MultiProviderLLMClient:
                         user_prompt=user_prompt,
                         response_schema=response_schema,
                         temperature=temperature,
+                        api_key=api_key,
                     )
                 except Exception as exc:
                     last_exc = exc
@@ -320,7 +372,7 @@ class MultiProviderLLMClient:
             raise LLMProviderError("gemini", str(last_exc)) from last_exc
 
         if provider == "groq":
-            if not _is_configured(self.settings.groq_api_key):
+            if not _is_configured(api_key):
                 raise LLMProviderError("groq", "GROQ_API_KEY not configured.")
             if tier == "fast":
                 candidate_models = _dedupe_models(
@@ -332,9 +384,9 @@ class MultiProviderLLMClient:
                 )
             return await self._call_openai_compat_with_fallback(
                 provider="groq",
-                api_key=self.settings.groq_api_key,
+                api_key=api_key,
                 base_url=self.settings.groq_base_url,
-                candidate_models=candidate_models,
+                candidate_models=self._allowed(candidate_models, resolved),
                 max_tokens=self.settings.groq_max_tokens,
                 system_prompt=system_prompt,
                 user_prompt=user_prompt,
@@ -343,14 +395,14 @@ class MultiProviderLLMClient:
             )
 
         if provider == "openrouter":
-            if not _is_configured(self.settings.openrouter_api_key):
+            if not _is_configured(api_key):
                 raise LLMProviderError("openrouter", "OPENROUTER_API_KEY not configured.")
             candidate_models = _dedupe_models([model, "openrouter/free"])
             return await self._call_openai_compat_with_fallback(
                 provider="openrouter",
-                api_key=self.settings.openrouter_api_key,
+                api_key=api_key,
                 base_url=self.settings.openrouter_base_url,
-                candidate_models=candidate_models,
+                candidate_models=self._allowed(candidate_models, resolved),
                 max_tokens=self.settings.openrouter_max_tokens,
                 system_prompt=system_prompt,
                 user_prompt=user_prompt,
@@ -369,7 +421,42 @@ class MultiProviderLLMClient:
         response_schema: type[T],
         temperature: float = 0.0,
     ) -> LLMResult[T]:
-        """Try each provider in LLM_FALLBACK_ORDER until one succeeds with valid JSON."""
+        """Try each provider in LLM_FALLBACK_ORDER until one succeeds with valid JSON.
+
+        The business's token quota is reserved first (raises TokenQuotaExceededError when it
+        is used up, before any provider is called) and settled with the provider-reported
+        tokens of the call that succeeded.
+        """
+        estimate = estimate_tokens(
+            system_prompt,
+            user_prompt,
+            json.dumps(response_schema.model_json_schema(), ensure_ascii=False),
+            max_output_tokens=self.max_output_tokens(),
+        )
+        async with token_reservation(estimate) as reservation:
+            result = await self._generate_with_fallback(
+                tier=tier,
+                system_prompt=system_prompt,
+                user_prompt=user_prompt,
+                response_schema=response_schema,
+                temperature=temperature,
+            )
+            if reservation is not None:
+                usage = result.token_usage
+                reservation.actual = int(usage.get("total_tokens") or 0) or (
+                    int(usage.get("prompt_tokens") or 0) + int(usage.get("completion_tokens") or 0)
+                )
+            return result
+
+    async def _generate_with_fallback(
+        self,
+        *,
+        tier: ModelTier,
+        system_prompt: str,
+        user_prompt: str,
+        response_schema: type[T],
+        temperature: float,
+    ) -> LLMResult[T]:
         errors: list[str] = []
         for provider in self.settings.fallback_providers:
             started = time.monotonic()
@@ -405,7 +492,13 @@ class MultiProviderLLMClient:
                 prompt_tokens=result.token_usage.get("prompt_tokens", 0),
                 completion_tokens=result.token_usage.get("completion_tokens", 0),
                 latency_ms=int((time.monotonic() - started) * 1000),
+                api_key_id=result.api_key_id,
             )
+            if result.api_key_id is not None:
+                try:
+                    await mark_used(result.api_key_id)
+                except Exception:  # noqa: BLE001 - bookkeeping must not break the reply
+                    logger.warning("Could not update last_used_at for an API key", exc_info=True)
             return result
 
         raise AllProvidersFailedError(errors)

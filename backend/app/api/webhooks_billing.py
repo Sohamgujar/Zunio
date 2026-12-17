@@ -21,12 +21,64 @@ from app.services.billing import (
     PLAN_CATALOG,
     normalize_tier,
     price_hint,
+    BillingDetails,
     apply_billing_event,
     verify_dodo_signature,
     verify_razorpay_signature,
 )
 
 router = APIRouter(tags=["billing"])
+
+
+def _from_unix(value: Any) -> datetime | None:
+    try:
+        return datetime.fromtimestamp(int(value), tz=UTC) if value else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _from_iso(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+
+def _int_or_none(value: Any) -> int | None:
+    try:
+        return int(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def razorpay_details(payload: dict[str, Any], event_type: str) -> BillingDetails:
+    """Billing cycle from the subscription entity; amount from the payment entity (paise)."""
+    body = payload.get("payload") or {}
+    sub = (body.get("subscription") or {}).get("entity") or {}
+    pay = (body.get("payment") or {}).get("entity") or {}
+    is_payment = event_type == "subscription.charged" and bool(pay)
+    return BillingDetails(
+        amount_minor=_int_or_none(pay.get("amount")) if is_payment else None,
+        currency=pay.get("currency") if is_payment else None,
+        period_start=_from_unix(sub.get("current_start")),
+        period_end=_from_unix(sub.get("current_end")),
+        is_payment=is_payment,
+    )
+
+
+def dodo_details(data: dict[str, Any], event_type: str) -> BillingDetails:
+    """Billing cycle from previous/next billing dates; amount from a succeeded payment."""
+    is_payment = event_type == "payment.succeeded"
+    return BillingDetails(
+        amount_minor=_int_or_none(data.get("total_amount")) if is_payment else None,
+        currency=data.get("currency") if is_payment else None,
+        period_start=_from_iso(data.get("previous_billing_date")),
+        period_end=_from_iso(data.get("next_billing_date")),
+        is_payment=is_payment,
+    )
 
 
 class SelectPlanRequest(BaseModel):
@@ -169,6 +221,7 @@ async def razorpay_webhook(
         subscription_id=sub_entity.get("id"),
         customer_id=sub_entity.get("customer_id"),
         plan_tier=normalize_tier(notes["plan_tier"]) if notes.get("plan_tier") else None,
+        details=razorpay_details(payload, event_type),
     )
     return {
         "status": "processed" if result.matched else "ignored",
@@ -224,6 +277,7 @@ async def dodo_webhook(
         subscription_id=data.get("subscription_id") or data.get("id"),
         customer_id=(data.get("customer") or {}).get("customer_id") or data.get("customer_id"),
         plan_tier=normalize_tier(metadata["plan_tier"]) if metadata.get("plan_tier") else None,
+        details=dodo_details(data, event_type),
     )
     return {
         "status": "processed" if result.matched else "ignored",

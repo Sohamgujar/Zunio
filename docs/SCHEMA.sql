@@ -506,3 +506,113 @@ CREATE TABLE IF NOT EXISTS staff_users (
 
 CREATE INDEX IF NOT EXISTS idx_staff_users_tenant_role
     ON staff_users (tenant_id, role);
+
+-- -----------------------------------------------------------------------------
+-- 10. Admin command center: billing cycle, token quotas, plans, provider keys
+-- All additive and idempotent; existing rows keep working with the defaults.
+-- -----------------------------------------------------------------------------
+
+-- Billing cycle (filled by Razorpay/Dodo webhooks; NULL = calendar-month quota period).
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS subscription_started_at TIMESTAMPTZ;
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS current_period_start TIMESTAMPTZ;
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS current_period_end TIMESTAMPTZ;
+
+-- Configurable token allocation per plan. Prices and AI-reply allowances stay in
+-- backend/app/services/billing.py (they drive checkout), so they are not duplicated here.
+-- Every tier starts at 500,000 tokens, the cap all businesses already have today.
+CREATE TABLE IF NOT EXISTS plan_configs (
+    tier                     TEXT PRIMARY KEY,
+    label                    TEXT NOT NULL,
+    monthly_token_allocation INTEGER NOT NULL DEFAULT 500000 CHECK (monthly_token_allocation >= 0),
+    updated_at               TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+INSERT INTO plan_configs (tier, label, monthly_token_allocation)
+VALUES ('starter', 'Starter', 500000),
+       ('growth', 'Growth', 500000),
+       ('business', 'Business', 500000)
+ON CONFLICT (tier) DO NOTHING;
+
+-- One row per business per quota period: the hard enforcement counter.
+-- consumed = provider-reported tokens of finished calls; reserved = in-flight upper-bound estimates.
+CREATE TABLE IF NOT EXISTS tenant_token_quotas (
+    tenant_id        UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    period_start     TIMESTAMPTZ NOT NULL,
+    period_end       TIMESTAMPTZ NOT NULL,
+    allocated_tokens BIGINT NOT NULL CHECK (allocated_tokens >= 0),
+    adjusted_tokens  BIGINT NOT NULL DEFAULT 0,
+    consumed_tokens  BIGINT NOT NULL DEFAULT 0 CHECK (consumed_tokens >= 0),
+    reserved_tokens  BIGINT NOT NULL DEFAULT 0 CHECK (reserved_tokens >= 0),
+    blocked_requests INTEGER NOT NULL DEFAULT 0,
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (tenant_id, period_start),
+    CHECK (period_end > period_start)
+);
+
+-- Every manual quota change and plan/allocation change, with who made it.
+CREATE TABLE IF NOT EXISTS token_adjustments (
+    id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id    UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    period_start TIMESTAMPTZ NOT NULL,
+    kind         TEXT NOT NULL CHECK (kind IN ('manual', 'allocation_change', 'plan_change')),
+    delta_tokens BIGINT NOT NULL,
+    reason       TEXT,
+    admin_email  TEXT NOT NULL,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_token_adjustments_tenant_created
+    ON token_adjustments (tenant_id, created_at DESC);
+
+-- Subscription and payment history, one row per billing webhook (amounts as reported).
+CREATE TABLE IF NOT EXISTS billing_events (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id       UUID REFERENCES tenants(id) ON DELETE SET NULL,
+    provider        TEXT NOT NULL,
+    event_type      TEXT NOT NULL,
+    subscription_id TEXT,
+    plan_tier       TEXT,
+    amount_minor    BIGINT,
+    currency        TEXT,
+    period_start    TIMESTAMPTZ,
+    period_end      TIMESTAMPTZ,
+    is_payment      BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_billing_events_tenant_created
+    ON billing_events (tenant_id, created_at DESC);
+
+-- AI provider keys added from the admin console. Secrets are Fernet-encrypted;
+-- only the last 4 characters and a keyed fingerprint are ever returned.
+-- Keys in environment variables are never stored here and are never changed.
+CREATE TABLE IF NOT EXISTS provider_api_keys (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    provider        TEXT NOT NULL CHECK (provider IN ('gemini', 'groq', 'openrouter')),
+    label           TEXT NOT NULL,
+    environment     TEXT NOT NULL DEFAULT 'production'
+                    CHECK (environment IN ('production', 'staging', 'development')),
+    encrypted_key   TEXT NOT NULL,
+    key_last4       TEXT NOT NULL,
+    fingerprint     TEXT NOT NULL UNIQUE,
+    tenant_id       UUID REFERENCES tenants(id) ON DELETE SET NULL,
+    allowed_models  JSONB NOT NULL DEFAULT '[]'::jsonb,
+    status          TEXT NOT NULL DEFAULT 'enabled'
+                    CHECK (status IN ('enabled', 'disabled', 'rotated')),
+    rotated_from_id UUID REFERENCES provider_api_keys(id) ON DELETE SET NULL,
+    last_used_at    TIMESTAMPTZ,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- At most one enabled key per provider per business.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_provider_api_keys_tenant_provider_enabled
+    ON provider_api_keys (tenant_id, provider)
+    WHERE status = 'enabled' AND tenant_id IS NOT NULL;
+
+-- Which key served each call (NULL = the platform key from environment variables).
+ALTER TABLE usage_events ADD COLUMN IF NOT EXISTS api_key_id UUID
+    REFERENCES provider_api_keys(id) ON DELETE SET NULL;
+
+CREATE INDEX IF NOT EXISTS idx_usage_events_created ON usage_events (created_at);

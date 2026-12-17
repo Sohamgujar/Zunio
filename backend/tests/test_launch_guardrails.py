@@ -521,20 +521,37 @@ def test_p0_4_test_chat_marks_is_test_enforces_quota_and_resets() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_p0_5_check_monthly_token_cap_uses_sql_sum() -> None:
-    tenant = SimpleNamespace(id=uuid.uuid4(), monthly_token_cap=1000)
+def test_p0_5_check_monthly_token_cap_reads_token_ledger(monkeypatch) -> None:
+    """The cap pre-check reads the hard-enforcement ledger (consumed + in-flight reservations)."""
+    from app.services.token_quota import QuotaStatus
 
-    db_under = _GuardrailDB(sql_token_sum=800)
-    ok_under, used_under, cap_under = asyncio.run(
-        check_monthly_token_cap(db_under, tenant=tenant)  # type: ignore[arg-type]
-    )
-    assert (ok_under, used_under, cap_under) == (True, 800, 1000)
+    tenant = SimpleNamespace(id=uuid.uuid4(), monthly_token_cap=1000, billing_subscription_id=None)
 
-    db_over = _GuardrailDB(sql_token_sum=1000)
-    ok_over, used_over, cap_over = asyncio.run(
-        check_monthly_token_cap(db_over, tenant=tenant)  # type: ignore[arg-type]
-    )
-    assert (ok_over, used_over, cap_over) == (False, 1000, 1000)
+    def _status(consumed: int, reserved: int = 0, adjusted: int = 0):
+        async def _get(tenant_id, **_kwargs):
+            return QuotaStatus(
+                tenant_id=tenant_id,
+                period_start=datetime(2026, 12, 1, tzinfo=UTC),
+                period_end=datetime(2027, 1, 1, tzinfo=UTC),
+                unlimited=False,
+                allocated=1000,
+                adjusted=adjusted,
+                consumed=consumed,
+                reserved=reserved,
+                blocked_requests=0,
+            )
+
+        return _get
+
+    monkeypatch.setattr("app.services.token_quota.get_status", _status(700, reserved=100))
+    assert asyncio.run(check_monthly_token_cap(None, tenant=tenant)) == (True, 800, 1000)  # type: ignore[arg-type]
+
+    monkeypatch.setattr("app.services.token_quota.get_status", _status(1000))
+    assert asyncio.run(check_monthly_token_cap(None, tenant=tenant)) == (False, 1000, 1000)  # type: ignore[arg-type]
+
+    # A manual +500 adjustment raises the allowance.
+    monkeypatch.setattr("app.services.token_quota.get_status", _status(1000, adjusted=500))
+    assert asyncio.run(check_monthly_token_cap(None, tenant=tenant)) == (True, 1000, 1500)  # type: ignore[arg-type]
 
 
 # ---------------------------------------------------------------------------

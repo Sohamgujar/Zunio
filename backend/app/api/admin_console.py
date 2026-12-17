@@ -32,19 +32,18 @@ from app.core.models import (
     Lead,
     LeadState,
     Message,
-    MessageDirection,
+    PlanConfig,
     PlanStatus,
     Tenant,
     UsageEvent,
 )
-from app.core.rate_limit import NON_AI_REPLY_AGENTS
+from app.services.token_quota import sync_allocation
 from app.services.billing import (
     credit_addon_replies,
     estimate_tenant_mrr_inr,
     estimate_tenant_mrr_usd,
     is_unlimited_account,
     normalize_tier,
-    reply_limit_for,
     usd_to_inr,
 )
 
@@ -275,185 +274,6 @@ async def list_tenants(
             )
         )
     return out
-
-
-# ---------------------------------------------------------------- token usage
-
-_USAGE_DAYS = 14
-
-
-class UsageRow(BaseModel):
-    id: uuid.UUID
-    business_name: str
-    owner_email: str
-    plan_tier: str
-    plan_status: str
-    is_suspended: bool
-    unlimited: bool
-    prompt_tokens: int
-    completion_tokens: int
-    total_tokens: int
-    token_cap: int
-    token_cap_pct: float | None
-    ai_calls: int
-    ai_replies: int
-    reply_limit: int
-    reply_limit_pct: float | None
-    cost_usd: float
-    cost_inr: float
-    daily_tokens: list[int]
-
-
-class PlanUsage(BaseModel):
-    plan_tier: str
-    businesses: int
-    total_tokens: int
-    avg_tokens: int
-    ai_replies: int
-    cost_usd: float
-    cost_inr: float
-
-
-class UsageResponse(BaseModel):
-    month_start: datetime
-    days: list[str]
-    total_tokens: int
-    total_cost_usd: float
-    total_cost_inr: float
-    by_plan: list[PlanUsage]
-    businesses: list[UsageRow]
-
-
-def _pct(used: int, cap: int) -> float | None:
-    return round(used * 100.0 / cap, 1) if cap > 0 else None
-
-
-@router.get("/usage", response_model=UsageResponse)
-async def get_usage(
-    db: AsyncSession = Depends(get_db),
-    _admin: AuthClaims | None = Depends(require_founder_admin),
-) -> UsageResponse:
-    """Per-business token usage this month against its plan's token cap and AI-reply allowance."""
-    now = datetime.now(UTC)
-    ms = _month_start()
-    today = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    day_start = today - timedelta(days=_USAGE_DAYS - 1)
-    days = [(day_start + timedelta(days=i)).strftime("%Y-%m-%d") for i in range(_USAGE_DAYS)]
-
-    month_rows = (
-        await db.execute(
-            select(
-                UsageEvent.tenant_id,
-                func.coalesce(func.sum(UsageEvent.prompt_tokens), 0),
-                func.coalesce(func.sum(UsageEvent.completion_tokens), 0),
-                func.count().filter(UsageEvent.kind == "llm"),
-                func.coalesce(func.sum(UsageEvent.cost_usd), 0),
-            )
-            .where(UsageEvent.created_at >= ms, UsageEvent.tenant_id.is_not(None))
-            .group_by(UsageEvent.tenant_id)
-        )
-    ).all()
-    month = {r[0]: r[1:] for r in month_rows}
-
-    day_key = func.to_char(func.date_trunc("day", UsageEvent.created_at), "YYYY-MM-DD")
-    daily_rows = (
-        await db.execute(
-            select(
-                UsageEvent.tenant_id,
-                day_key,
-                func.coalesce(func.sum(UsageEvent.prompt_tokens + UsageEvent.completion_tokens), 0),
-            )
-            .where(UsageEvent.created_at >= day_start, UsageEvent.tenant_id.is_not(None))
-            .group_by(UsageEvent.tenant_id, day_key)
-        )
-    ).all()
-    daily: dict[uuid.UUID, dict[str, int]] = {}
-    for tid, day, tokens in daily_rows:
-        daily.setdefault(tid, {})[day] = int(tokens)
-
-    # Same definition as count_ai_replies_this_month, grouped across all tenants in one query.
-    reply_rows = (
-        await db.execute(
-            select(Message.tenant_id, func.count())
-            .join(Lead, Message.lead_id == Lead.id)
-            .where(
-                Lead.is_test.is_(False),
-                Message.direction.in_((MessageDirection.OUTBOUND, MessageDirection.DRAFT)),
-                Message.agent_name.is_not(None),
-                Message.agent_name.not_in(NON_AI_REPLY_AGENTS),
-                Message.created_at >= ms,
-            )
-            .group_by(Message.tenant_id)
-        )
-    ).all()
-    replies = {tid: int(n) for tid, n in reply_rows}
-
-    tenants = (await db.execute(select(Tenant).order_by(Tenant.business_name))).scalars().all()
-    rows: list[UsageRow] = []
-    for t in tenants:
-        prompt, completion, calls, cost = month.get(t.id, (0, 0, 0, 0))
-        total = int(prompt) + int(completion)
-        unlimited = is_unlimited_account(t)
-        cap = 0 if unlimited else int(t.monthly_token_cap or 0)
-        used_replies = replies.get(t.id, 0)
-        limit = 0 if unlimited else reply_limit_for(t, now)
-        cost_usd = round(_f(cost), 6)
-        per_day = daily.get(t.id, {})
-        rows.append(
-            UsageRow(
-                id=t.id,
-                business_name=t.business_name,
-                owner_email=t.owner_email,
-                plan_tier=normalize_tier(t.plan_tier),
-                plan_status=t.plan_status.value,
-                is_suspended=bool(t.is_suspended),
-                unlimited=unlimited,
-                prompt_tokens=int(prompt),
-                completion_tokens=int(completion),
-                total_tokens=total,
-                token_cap=cap,
-                token_cap_pct=_pct(total, cap),
-                ai_calls=int(calls),
-                ai_replies=used_replies,
-                reply_limit=limit,
-                reply_limit_pct=_pct(used_replies, limit),
-                cost_usd=cost_usd,
-                cost_inr=usd_to_inr(cost_usd, digits=4),
-                daily_tokens=[per_day.get(d, 0) for d in days],
-            )
-        )
-    rows.sort(key=lambda r: r.total_tokens, reverse=True)
-
-    plans: dict[str, list[UsageRow]] = {}
-    for r in rows:
-        plans.setdefault(r.plan_tier, []).append(r)
-    by_plan = []
-    for tier, members in plans.items():
-        tokens = sum(m.total_tokens for m in members)
-        cost = round(sum(m.cost_usd for m in members), 6)
-        by_plan.append(
-            PlanUsage(
-                plan_tier=tier,
-                businesses=len(members),
-                total_tokens=tokens,
-                avg_tokens=tokens // len(members),
-                ai_replies=sum(m.ai_replies for m in members),
-                cost_usd=cost,
-                cost_inr=usd_to_inr(cost, digits=4),
-            )
-        )
-    by_plan.sort(key=lambda p: p.total_tokens, reverse=True)
-
-    total_cost = round(sum(r.cost_usd for r in rows), 6)
-    return UsageResponse(
-        month_start=ms,
-        days=days,
-        total_tokens=sum(r.total_tokens for r in rows),
-        total_cost_usd=total_cost,
-        total_cost_inr=usd_to_inr(total_cost, digits=4),
-        by_plan=by_plan,
-        businesses=rows,
-    )
 
 
 class TenantDetail(TenantSummary):
@@ -815,12 +635,18 @@ async def patch_tenant_plan(
     admin: AuthClaims | None = Depends(require_founder_admin),
 ) -> OkResponse:
     tenant = await _get_tenant(db, tenant_id)
+    old_cap = int(tenant.monthly_token_cap or 0)
     changes = body.model_dump(exclude_unset=True)
     if "plan_tier" in changes:
         tier = (changes["plan_tier"] or "").lower()
         if tier not in _PLAN_TIERS:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "plan_tier must be starter, growth or business.")
         changes["plan_tier"] = normalize_tier(tier)
+        # A plan change takes the plan's configured token allocation unless a cap is given.
+        if changes["plan_tier"] != normalize_tier(tenant.plan_tier) and "monthly_token_cap" not in changes:
+            plan = await db.get(PlanConfig, changes["plan_tier"])
+            if plan is not None and not is_unlimited_account(tenant):
+                changes["monthly_token_cap"] = int(plan.monthly_token_allocation)
     grant_packs = changes.pop("grant_addon_packs", None)
     if grant_packs:
         credit_addon_replies(tenant, grant_packs)
@@ -835,6 +661,16 @@ async def patch_tenant_plan(
         {"before": before, "after": {k: _jsonable(v) for k, v in changes.items()}},
     )
     await db.commit()
+    new_cap = int(tenant.monthly_token_cap or 0)
+    if new_cap != old_cap:
+        await sync_allocation(
+            tenant_id,
+            old_cap,
+            new_cap,
+            kind="plan_change" if "plan_tier" in changes else "allocation_change",
+            reason=f"Plan {tenant.plan_tier}: monthly allocation {old_cap:,} -> {new_cap:,}",
+            admin_email=_admin_email(admin),
+        )
     return OkResponse()
 
 

@@ -14,6 +14,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.api.admin import internal_router as internal_admin_router
 from app.api.admin import router as admin_router
+from app.api.admin_center import router as admin_center_router
 from app.api.admin_console import router as admin_console_router
 from app.api.appointments import router as appointments_router
 from app.api.auth import public_session_router
@@ -191,6 +192,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     app.include_router(billing_router)
     app.include_router(admin_router)
     app.include_router(admin_console_router)
+    app.include_router(admin_center_router)
     app.include_router(internal_admin_router)
 
     @app.get("/health", tags=["system"])
