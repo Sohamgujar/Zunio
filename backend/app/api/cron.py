@@ -30,6 +30,7 @@ from app.core.models import (
     Tenant,
 )
 from app.core.rate_limit import check_monthly_token_cap
+from app.services.token_quota import TokenQuotaExceededError
 from app.core.security import decrypt_token
 from app.core.state_machine import BillingInactiveError, assert_billing_active
 from app.services.business_profile import booking_on
@@ -123,20 +124,26 @@ async def run_chaser_batch(
         )
         last_assistant = (await db.execute(last_msg_stmt)).scalar_one_or_none() or ""
 
-        chaser_res = await run_chaser_agent(
-            ChaserInput(
-                tenant_id=tenant.id,
-                lead_id=lead.id,
-                business_name=tenant.business_name,
-                detected_language=lead.preferred_language,  # type: ignore[arg-type]
-                chaser_step=next_step,
-                interested_service=lead.interested_service,
-                last_assistant_message=last_assistant,
-                booking_enabled=booking_on(tenant),
-            ),
-            current_state=lead.state,
-            llm_client=llm_client,
-        )
+        # Attribute the chaser's AI call to this business so it is metered against its quota.
+        try:
+            with usage_context(tenant_id=tenant.id, lead_id=lead.id, agent_name="4_chaser"):
+                chaser_res = await run_chaser_agent(
+                    ChaserInput(
+                        tenant_id=tenant.id,
+                        lead_id=lead.id,
+                        business_name=tenant.business_name,
+                        detected_language=lead.preferred_language,  # type: ignore[arg-type]
+                        chaser_step=next_step,
+                        interested_service=lead.interested_service,
+                        last_assistant_message=last_assistant,
+                        booking_enabled=booking_on(tenant),
+                    ),
+                    current_state=lead.state,
+                    llm_client=llm_client,
+                )
+        except TokenQuotaExceededError:
+            skipped_count += 1
+            continue
 
         followup_text = chaser_res.data.followup_message
         apply_chaser_step(lead, next_step=next_step, now_utc=now)

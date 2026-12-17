@@ -67,6 +67,7 @@ from app.services.attachments import build_attachments
 from app.services.business_profile import booking_on, location_point, products_on
 from app.services.queue import request_token, resolve_active_session, summarize_queue_for_ai
 from app.services.llm_client import MultiProviderLLMClient
+from app.services.token_quota import TokenQuotaExceededError
 from app.services.usage import usage_context
 
 ChunkRetrieverFn = Callable[[AsyncSession, uuid.UUID, str], Awaitable[list[RetrievedChunk]]]
@@ -257,7 +258,37 @@ async def process_inbound_message(db: AsyncSession, **kwargs):
             critic_verdict="skipped",
         )
     with usage_context(tenant_id=tenant.id, lead_id=lead.id):
-        return await _process_inbound_message_impl(db, **kwargs)
+        try:
+            return await _process_inbound_message_impl(db, **kwargs)
+        except TokenQuotaExceededError:
+            # The token quota ran out mid-turn (checked atomically before every AI call):
+            # answer with the canned owner-contact reply instead of failing the turn.
+            return await _quota_handover(db, tenant=tenant, lead=lead)
+
+
+async def _quota_handover(db: AsyncSession, *, tenant: Tenant, lead: Lead) -> OrchestratorResult:
+    """Canned owner-contact reply used when the plan's AI allowance is used up (no LLM call)."""
+    language = lead.preferred_language if lead.preferred_language in OFFTOPIC_HANDOVER_REPLIES else "en"
+    reply = QUOTA_HANDOVER_REPLIES[language].format(owner=_owner_label(tenant))  # type: ignore[index]
+    msg = _record_outbound_message(
+        db,
+        tenant=tenant,
+        lead=lead,
+        content=reply,
+        agent_name=QUOTA_AGENT_NAME,
+        cited_chunk_ids=[],
+        critic_verdict="skipped",
+        token_usage={},
+    )
+    await db.flush()
+    return OrchestratorResult(
+        status="replied",
+        reply_text=reply,
+        lead_state=lead.state,
+        critic_verdict="skipped",
+        source_agent=QUOTA_AGENT_NAME,
+        outbound_message=msg,
+    )
 
 
 async def _process_inbound_message_impl(
@@ -288,27 +319,7 @@ async def _process_inbound_message_impl(
 
     # 2b. Monthly AI-reply allowance: over the limit -> canned owner-contact reply, zero LLM calls.
     if not await reply_allowance_ok(db, tenant):
-        language = lead.preferred_language if lead.preferred_language in OFFTOPIC_HANDOVER_REPLIES else "en"
-        reply = QUOTA_HANDOVER_REPLIES[language].format(owner=_owner_label(tenant))  # type: ignore[index]
-        msg = _record_outbound_message(
-            db,
-            tenant=tenant,
-            lead=lead,
-            content=reply,
-            agent_name=QUOTA_AGENT_NAME,
-            cited_chunk_ids=[],
-            critic_verdict="skipped",
-            token_usage={},
-        )
-        await db.flush()
-        return OrchestratorResult(
-            status="replied",
-            reply_text=reply,
-            lead_state=lead.state,
-            critic_verdict="skipped",
-            source_agent=QUOTA_AGENT_NAME,
-            outbound_message=msg,
-        )
+        return await _quota_handover(db, tenant=tenant, lead=lead)
 
     now = datetime.now(timezone.utc)
     lead.last_customer_msg_at = now

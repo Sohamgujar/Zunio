@@ -60,6 +60,8 @@ class Settings(BaseSettings):
     groq_fast_model: str = "openai/gpt-oss-20b"
     groq_reasoning_model: str = "openai/gpt-oss-120b"
     groq_max_tokens: int = 768
+    # Upper bound on Gemini reply tokens (agents return short JSON; also bounds quota reservations).
+    gemini_max_output_tokens: int = 2048
 
     # 3. OpenRouter (Fallback 2 — Free tier OpenAI-compatible)
     openrouter_api_key: str = ""

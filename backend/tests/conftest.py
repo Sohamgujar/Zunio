@@ -21,7 +21,12 @@ _MODULES = (
 
 
 @pytest.fixture(autouse=True)
-def _no_usage_events_in_real_db(monkeypatch: pytest.MonkeyPatch) -> None:
+def _no_usage_events_in_real_db(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+) -> None:
+    if request.node.get_closest_marker("ledger_db"):
+        return  # these tests run against a local throwaway Postgres on purpose
+
     async def _noop(*args: object, **kwargs: object) -> None:
         return None
 
@@ -53,5 +58,38 @@ def _reset_rate_limiter() -> None:
     rate_limiter.reset()
 
 
+@pytest.fixture(autouse=True)
+def _no_token_ledger_in_fake_sessions(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+) -> None:
+    """Unit tests run without Postgres: skip the token-quota ledger and per-business key lookup.
+
+    Tests marked `@pytest.mark.ledger_db` use the real local database instead
+    (see tests/test_token_ledger_db.py).
+    """
+    if request.node.get_closest_marker("ledger_db"):
+        return
+
+    async def _no_reservation(*args: object, **kwargs: object) -> None:
+        return None
+
+    async def _no_key(*args: object, **kwargs: object) -> None:
+        return None
+
+    async def _no_status(*args: object, **kwargs: object) -> None:
+        return None
+
+    async def _noop(*args: object, **kwargs: object) -> None:
+        return None
+
+    monkeypatch.setattr("app.services.token_quota.reserve", _no_reservation)
+    monkeypatch.setattr("app.services.token_quota.get_status", _no_status)
+    monkeypatch.setattr("app.services.token_quota.record_block", _noop)
+    monkeypatch.setattr("app.services.llm_client.resolve_for_tenant", _no_key)
+    monkeypatch.setattr("app.services.llm_client.mark_used", _noop)
+    monkeypatch.setattr("app.api.admin_console.sync_allocation", _noop)
+
+
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line("markers", "real_quota: use the real reply-count query")
+    config.addinivalue_line("markers", "ledger_db: use the real local Postgres token ledger")

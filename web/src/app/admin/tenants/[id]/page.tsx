@@ -1,5 +1,6 @@
 "use client";
 
+import { BusinessProfileSections } from "@/components/admin-business-profile";
 import { Linkify } from "@/components/chat/Linkify";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -283,7 +284,7 @@ export default function AdminTenantPage() {
 
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Stat
-          label="Tokens this month"
+          label="AI tokens recorded (calendar month)"
           value={num(t.month_tokens)}
           sub={`${t.token_cap_used_pct.toFixed(0)}% of ${num(t.monthly_token_cap)}`}
           tone={t.token_cap_used_pct >= 80 ? "bad" : undefined}
@@ -300,6 +301,8 @@ export default function AdminTenantPage() {
         />
         <Stat label="Last activity" value={when(t.last_activity_at)} compact />
       </dl>
+
+      <BusinessProfileSections id={id} refreshKey={`${savedMsg}-${t.is_suspended}-${t.plan_tier}-${t.monthly_token_cap}`} />
 
       <section className="rounded-xl border border-[#E6DFD5] bg-white p-4 shadow-2xs">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

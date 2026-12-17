@@ -9,10 +9,14 @@ import { api, ApiError } from "@/lib/api";
 
 const TABS = [
   { href: "/admin", label: "Overview" },
+  { href: "/admin/usage", label: "Token usage" },
+  { href: "/admin/analytics", label: "API analytics" },
   { href: "/admin/tenants", label: "Businesses" },
-  { href: "/admin/costs", label: "Costs" },
-  { href: "/admin/health", label: "Health" },
-  { href: "/admin/audit", label: "Audit log" },
+  { href: "/admin/performance", label: "Performance" },
+  { href: "/admin/plans", label: "Plans" },
+  { href: "/admin/keys", label: "API keys" },
+  { href: "/admin/logs", label: "Usage logs" },
+  { href: "/admin/settings", label: "Settings" },
 ];
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
@@ -59,17 +63,24 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const active = (href: string) => (href === "/admin" ? pathname === href : pathname.startsWith(href));
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-8">
+    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6DFD5] pb-4">
         <h1 className="text-xl font-semibold tracking-tight text-[#1F1C18]">Founder console</h1>
+        <button
+          type="button"
+          onClick={() => void logout()}
+          className="inline-flex min-h-10 items-center rounded-full border border-[#E2D9CE] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1F1C18]"
+        >
+          Log out
+        </button>
         {state === "ok" && (
-          <nav aria-label="Admin" className="flex flex-wrap gap-1">
+          <nav aria-label="Admin" className="-mx-1 flex w-full gap-1 overflow-x-auto px-1 pb-1">
             {TABS.map((t) => (
               <Link
                 key={t.href}
                 href={t.href}
                 aria-current={active(t.href) ? "page" : undefined}
-                className={`inline-flex min-h-10 items-center rounded-full px-3.5 py-1.5 text-xs font-medium ${
+                className={`inline-flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium ${
                   active(t.href) ? "bg-[#1B4332] text-white" : "text-[#5C554D] hover:bg-[#ECE6DC]"
                 }`}
               >
@@ -78,13 +89,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             ))}
           </nav>
         )}
-        <button
-          type="button"
-          onClick={() => void logout()}
-          className="inline-flex min-h-10 items-center rounded-full border border-[#E2D9CE] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1F1C18]"
-        >
-          Log out
-        </button>
       </div>
       <div className="mt-6">
         {state === "ok" ? (

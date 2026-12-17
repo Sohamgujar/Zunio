@@ -28,6 +28,10 @@ class _FakeResult:
 class _BillingDB:
     def __init__(self, tenant: Tenant) -> None:
         self.tenant = tenant
+        self.added: list[Any] = []
+
+    def add(self, obj: Any) -> None:
+        self.added.append(obj)
 
     async def commit(self) -> None:
         return None

@@ -132,16 +132,15 @@ def test_test_chat_refuses_to_flip_live_lead_is_test() -> None:
     db.add = MagicMock()
     db.flush = AsyncMock()
     db.commit = AsyncMock()
-    # Execute order: _get_tenant_or_404 -> check_monthly_token_cap -> _test_chat_usage -> lead lookup
+    # Execute order: _get_tenant_or_404 -> _test_chat_usage -> lead lookup
+    # (the token-cap pre-check reads the token ledger, not this session)
     r_tenant = MagicMock()
     r_tenant.scalar_one_or_none.return_value = tenant
-    r_tokens = MagicMock()
-    r_tokens.all.return_value = []
     r_test_count = MagicMock()
     r_test_count.scalar_one.return_value = 0
     r_lead = MagicMock()
     r_lead.scalar_one_or_none.return_value = live_lead
-    db.execute.side_effect = [r_tenant, r_tokens, r_test_count, r_lead]
+    db.execute.side_effect = [r_tenant, r_test_count, r_lead]
 
     app.dependency_overrides[get_settings] = lambda: settings
     app.dependency_overrides[get_db] = lambda: db

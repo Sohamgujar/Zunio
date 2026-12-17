@@ -32,13 +32,17 @@ from app.core.models import (
     Lead,
     LeadState,
     Message,
+    PlanConfig,
     PlanStatus,
     Tenant,
     UsageEvent,
 )
+from app.services.token_quota import sync_allocation
 from app.services.billing import (
+    credit_addon_replies,
     estimate_tenant_mrr_inr,
     estimate_tenant_mrr_usd,
+    is_unlimited_account,
     normalize_tier,
     usd_to_inr,
 )
@@ -631,12 +635,18 @@ async def patch_tenant_plan(
     admin: AuthClaims | None = Depends(require_founder_admin),
 ) -> OkResponse:
     tenant = await _get_tenant(db, tenant_id)
+    old_cap = int(tenant.monthly_token_cap or 0)
     changes = body.model_dump(exclude_unset=True)
     if "plan_tier" in changes:
         tier = (changes["plan_tier"] or "").lower()
         if tier not in _PLAN_TIERS:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "plan_tier must be starter, growth or business.")
         changes["plan_tier"] = normalize_tier(tier)
+        # A plan change takes the plan's configured token allocation unless a cap is given.
+        if changes["plan_tier"] != normalize_tier(tenant.plan_tier) and "monthly_token_cap" not in changes:
+            plan = await db.get(PlanConfig, changes["plan_tier"])
+            if plan is not None and not is_unlimited_account(tenant):
+                changes["monthly_token_cap"] = int(plan.monthly_token_allocation)
     grant_packs = changes.pop("grant_addon_packs", None)
     if grant_packs:
         credit_addon_replies(tenant, grant_packs)
@@ -651,6 +661,16 @@ async def patch_tenant_plan(
         {"before": before, "after": {k: _jsonable(v) for k, v in changes.items()}},
     )
     await db.commit()
+    new_cap = int(tenant.monthly_token_cap or 0)
+    if new_cap != old_cap:
+        await sync_allocation(
+            tenant_id,
+            old_cap,
+            new_cap,
+            kind="plan_change" if "plan_tier" in changes else "allocation_change",
+            reason=f"Plan {tenant.plan_tier}: monthly allocation {old_cap:,} -> {new_cap:,}",
+            admin_email=_admin_email(admin),
+        )
     return OkResponse()
 
 

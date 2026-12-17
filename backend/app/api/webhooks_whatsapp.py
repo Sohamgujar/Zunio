@@ -26,7 +26,7 @@ from app.core.models import (
     Tenant,
 )
 from app.core.orchestrator import OrchestratorResult, process_inbound_message
-from app.core.rate_limit import check_monthly_token_cap, rate_limiter
+from app.core.rate_limit import rate_limiter
 from app.core.security import decrypt_token
 from app.core.state_machine import BillingInactiveError
 from app.services.attachments import attachments_as_text
@@ -194,10 +194,9 @@ async def receive_whatsapp_webhook(
         if not t_ok:
             skipped += 1
             continue
-        within_cap, _, _ = await check_monthly_token_cap(db, tenant=tenant)
-        if not within_cap:
-            skipped += 1
-            continue
+        # The monthly token quota is enforced per AI call inside the orchestrator: when it is
+        # used up the customer gets the canned "contact the owner" reply (no AI call, nothing
+        # dropped silently) instead of the message being skipped without an answer.
 
         # 3. Resolve or create lead scoped to tenant_id
         lead_stmt = select(Lead).where(

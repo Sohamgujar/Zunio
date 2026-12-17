@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 LanguageCode = Literal["en", "hi", "mr", "hinglish"]
 LeadStateLiteral = Literal[
@@ -13,9 +13,22 @@ LeadStateLiteral = Literal[
 ]
 
 
+# Each earlier turn is sent to the agents at most this long (the current message is not
+# trimmed). Inbound messages are already capped at 2,000 chars; 8 turns of that could add
+# ~5k tokens to every agent call while the useful context is almost always at the start.
+MAX_HISTORY_TURN_CHARS = 800
+
+
 class ChatTurn(BaseModel):
     role: Literal["customer", "assistant"]
     content: str
+
+    @field_validator("content")
+    @classmethod
+    def _trim_history_turn(cls, value: str) -> str:
+        if len(value) <= MAX_HISTORY_TURN_CHARS:
+            return value
+        return value[: MAX_HISTORY_TURN_CHARS - 1].rstrip() + "…"
 
 
 # -----------------------------------------------------------------------------

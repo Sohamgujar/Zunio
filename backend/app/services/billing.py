@@ -311,6 +311,45 @@ async def _find_tenant_for_billing(
     return None
 
 
+@dataclass(slots=True)
+class BillingDetails:
+    """Money and billing-cycle facts carried by a webhook, exactly as the provider sent them."""
+
+    amount_minor: int | None = None
+    currency: str | None = None
+    period_start: datetime | None = None
+    period_end: datetime | None = None
+    is_payment: bool = False
+
+
+def _record_billing_event(
+    db: AsyncSession,
+    *,
+    tenant: Tenant | None,
+    provider: str,
+    event_type: str,
+    subscription_id: str | None,
+    plan_tier: str | None,
+    details: BillingDetails,
+) -> None:
+    from app.core.models import BillingEvent
+
+    db.add(
+        BillingEvent(
+            tenant_id=tenant.id if tenant else None,
+            provider=provider,
+            event_type=event_type[:100],
+            subscription_id=subscription_id,
+            plan_tier=plan_tier,
+            amount_minor=details.amount_minor,
+            currency=(details.currency or "").upper()[:8] or None,
+            period_start=details.period_start,
+            period_end=details.period_end,
+            is_payment=details.is_payment,
+        )
+    )
+
+
 async def apply_billing_event(
     db: AsyncSession,
     *,
@@ -320,8 +359,14 @@ async def apply_billing_event(
     subscription_id: str | None = None,
     customer_id: str | None = None,
     plan_tier: str | None = None,
+    details: BillingDetails | None = None,
 ) -> BillingTransitionResult:
-    """Apply a verified Razorpay or Dodo webhook event to a tenant's plan_status."""
+    """Apply a verified Razorpay or Dodo webhook event to a tenant's plan_status.
+
+    Every event for a known business is also kept in billing_events (payment history), and
+    the billing cycle it reports becomes the business's token-quota period.
+    """
+    details = details or BillingDetails()
     status_map = (
         RAZORPAY_EVENT_STATUS_MAP if provider == "razorpay" else DODO_EVENT_STATUS_MAP
     )
@@ -332,7 +377,22 @@ async def apply_billing_event(
         tenant_id_str=tenant_id_str,
         subscription_id=subscription_id,
     )
+    if tenant is not None:
+        _record_billing_event(
+            db,
+            tenant=tenant,
+            provider=provider,
+            event_type=event_type,
+            subscription_id=subscription_id,
+            plan_tier=plan_tier,
+            details=details,
+        )
+        if details.period_start and details.period_end and details.period_end > details.period_start:
+            tenant.current_period_start = details.period_start
+            tenant.current_period_end = details.period_end
     if tenant is None or target_status is None:
+        if tenant is not None:
+            await db.commit()
         return BillingTransitionResult(
             matched=False,
             provider=provider,
@@ -352,6 +412,8 @@ async def apply_billing_event(
     if plan_tier:
         tenant.plan_tier = plan_tier
     tenant.plan_status = target_status
+    if target_status == PlanStatus.ACTIVE and tenant.subscription_started_at is None:
+        tenant.subscription_started_at = details.period_start or datetime.now(UTC)
     if target_status == PlanStatus.TRIAL and tenant.trial_ends_at is None:
         tenant.trial_ends_at = datetime.now(UTC) + timedelta(days=7)
 

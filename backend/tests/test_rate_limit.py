@@ -151,7 +151,24 @@ def test_chat_endpoint_enforces_per_ip_rate_limit() -> None:
     assert "Retry-After" in blocked.headers
 
 
-def test_chat_endpoint_enforces_monthly_token_cap() -> None:
+def test_chat_endpoint_enforces_monthly_token_cap(monkeypatch) -> None:
+    """The pre-check reads the token ledger: 1,200 consumed of a 1,000 allowance -> 429."""
+    from app.services.token_quota import QuotaStatus
+
+    async def _over_cap(tenant_id, **_kwargs):
+        return QuotaStatus(
+            tenant_id=tenant_id,
+            period_start=datetime(2026, 12, 1, tzinfo=UTC),
+            period_end=datetime(2027, 1, 1, tzinfo=UTC),
+            unlimited=False,
+            allocated=1000,
+            adjusted=0,
+            consumed=1200,
+            reserved=0,
+            blocked_requests=0,
+        )
+
+    monkeypatch.setattr("app.services.token_quota.get_status", _over_cap)
     tenant = Tenant(
         id=uuid.uuid4(),
         business_name="Budget Clinic",
