@@ -685,6 +685,45 @@ export interface AdminTenantDetail extends AdminTenantSummary {
   knowledge_chunks: number;
   token_cap_used_pct: number;
 }
+export interface AdminUsageRow {
+  id: string;
+  business_name: string;
+  owner_email: string;
+  plan_tier: string;
+  plan_status: string;
+  is_suspended: boolean;
+  unlimited: boolean;
+  prompt_tokens: number;
+  completion_tokens: number;
+  total_tokens: number;
+  token_cap: number;
+  token_cap_pct: number | null;
+  ai_calls: number;
+  ai_replies: number;
+  reply_limit: number;
+  reply_limit_pct: number | null;
+  cost_usd: number;
+  cost_inr: number;
+  daily_tokens: number[];
+}
+export interface AdminPlanUsage {
+  plan_tier: string;
+  businesses: number;
+  total_tokens: number;
+  avg_tokens: number;
+  ai_replies: number;
+  cost_usd: number;
+  cost_inr: number;
+}
+export interface AdminUsage {
+  month_start: string;
+  days: string[];
+  total_tokens: number;
+  total_cost_usd: number;
+  total_cost_inr: number;
+  by_plan: AdminPlanUsage[];
+  businesses: AdminUsageRow[];
+}
 export interface AdminLeadRow {
   id: string;
   customer_phone: string;
@@ -1105,6 +1144,7 @@ export const api = {
     return request<AdminCostRow[]>(`/api/admin/costs?${qs.toString()}`);
   },
   adminTenants: () => request<AdminTenantSummary[]>("/api/admin/tenants?limit=500"),
+  adminUsage: () => request<AdminUsage>("/api/admin/usage"),
   adminTenant: (id: string) => request<AdminTenantDetail>(`/api/admin/tenants/${id}`),
   adminLeads: (id: string) => request<AdminLeadRow[]>(`/api/admin/tenants/${id}/leads`),
   adminChat: (id: string, leadId: string) =>

@@ -10,6 +10,7 @@ import { api, ApiError } from "@/lib/api";
 const TABS = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/tenants", label: "Businesses" },
+  { href: "/admin/usage", label: "Token usage" },
   { href: "/admin/costs", label: "Costs" },
   { href: "/admin/health", label: "Health" },
   { href: "/admin/audit", label: "Audit log" },
