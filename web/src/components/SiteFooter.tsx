@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SITE } from "@/lib/site";
+import { SocialIcons } from "@/components/SocialLinks";
 
 const LINKS = [
   { href: "/pricing", label: "Pricing" },
@@ -27,6 +28,7 @@ export function SiteFooter() {
         <p>
           © {new Date().getFullYear()} {SITE.productName}
         </p>
+        <div className="flex flex-wrap items-center gap-3">
         <nav aria-label="Legal" className="flex flex-wrap gap-2">
           {LINKS.map((l) => (
             <Link
@@ -38,6 +40,8 @@ export function SiteFooter() {
             </Link>
           ))}
         </nav>
+        <SocialIcons />
+        </div>
       </div>
     </footer>
   );

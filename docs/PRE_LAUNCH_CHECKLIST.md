@@ -160,6 +160,7 @@ Cross-referenced from `docs/UI_GAPS.md` (focusing on bugs that break real custom
 - **Issue:** Default placeholders (`[Your registered business name]`, `[Your registered business address]`, `[Name of grievance officer]`, `[support email — to be added]`) and hardcoded `[Owner: ...]` JSX notes are still in the codebase.
 - **Fix:**
   - Set `NEXT_PUBLIC_LEGAL_NAME`, `NEXT_PUBLIC_BUSINESS_ADDRESS`, `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_GRIEVANCE_OFFICER`, and `NEXT_PUBLIC_JURISDICTION` in Vercel.
+  - Optional: set `NEXT_PUBLIC_CONTACT_WHATSAPP` (digits with country code, e.g. 919876543210) and `NEXT_PUBLIC_CONTACT_INSTAGRAM` (handle without @) in Vercel to show the WhatsApp and Instagram logos in the footer, home page and legal contact sections.
   - Delete all `[Owner: ...]` template notes from `privacy/page.tsx` and `terms/page.tsx`.
   - Confirm `<DraftNotice />` no longer renders in production.
 

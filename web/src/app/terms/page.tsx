@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DraftNotice, TrustPage, TrustSection } from "@/components/TrustPage";
 import { SITE, SITE_IS_DRAFT, SUPPORT_CONTACT_TEXT } from "@/lib/site";
+import { SocialContactLines } from "@/components/SocialLinks";
 
 export const metadata: Metadata = { title: `Terms of Service · ${SITE.productName}` };
 
@@ -89,6 +90,7 @@ export default function TermsPage() {
             SUPPORT_CONTACT_TEXT
           )}
           .
+          <SocialContactLines />
         </p>
       </TrustSection>
     </TrustPage>
