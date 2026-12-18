@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DraftNotice, TrustPage, TrustSection } from "@/components/TrustPage";
 import { SITE, SITE_IS_DRAFT, SUPPORT_CONTACT_TEXT } from "@/lib/site";
+import { SocialContactLines } from "@/components/SocialLinks";
 
 export const metadata: Metadata = { title: `Privacy Policy · ${SITE.productName}` };
 
@@ -104,6 +105,7 @@ export default function PrivacyPage() {
           ) : (
             SUPPORT_CONTACT_TEXT
           )}
+          <SocialContactLines />
           <br />
           Grievance officer: {SITE.grievanceOfficer}
           <br />
